@@ -63,8 +63,11 @@ button.px:active{box-shadow:inset 0 3px 0 rgba(0,0,0,.3);transform:translateY(1p
 .chip.acc{background:var(--acc);color:var(--edge)}
 .bar{border-top:3px solid var(--edge);background:var(--panel);padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
 .seg-ctl{display:flex;background:var(--edge);padding:3px;gap:3px;flex:1;max-width:250px}
-select.lang{height:46px;max-width:104px;flex:none;padding:0 26px 0 10px;background:var(--panel2);border:3px solid var(--edge);border-radius:0;font-family:var(--px),"PingFang SC",sans-serif;font-size:16px;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--acc) 50%),linear-gradient(135deg,var(--acc) 50%,transparent 50%);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;background-size:5px 5px;background-repeat:no-repeat}
-select.lang{min-width:76px}
+.lang{position:relative;height:46px;max-width:120px;flex:none;display:flex;align-items:center;padding:0 26px 0 10px;background:var(--panel2);border:3px solid var(--edge);font-family:var(--px),"PingFang SC",sans-serif;font-size:16px;background-image:linear-gradient(45deg,transparent 50%,var(--acc) 50%),linear-gradient(135deg,var(--acc) 50%,transparent 50%);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+.lang span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lang select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+.lang:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+
 .seg-ctl button{flex:1;min-height:44px;border:0;background:var(--panel2);font-family:var(--px);font-size:17px;color:var(--mute)}
 .seg-ctl button[aria-pressed=true]{background:var(--ink);color:var(--edge)}
 #go{margin-left:auto;min-width:136px;height:58px;background:var(--acc);color:var(--edge);font-family:var(--px);font-weight:700;font-size:22px;display:flex;align-items:center;justify-content:center;gap:10px}
@@ -104,7 +107,7 @@ a{color:var(--acc)}
 <body>
 <div class="top">
   <div class="title"><span class="dot" id="dot"></span><div style="flex:1;min-width:0"><span class="name">Translate</span><span class="status" id="status">· ready</span><div class="meter" aria-hidden="true"><i id="lvl"></i></div></div></div>
-  <select class="lang" id="theirQ" aria-label="Their language"></select>
+  <label class="lang"><span id="theirLbl"></span><select id="theirQ" aria-label="Their language"></select></label>
   <button class="icon px" id="spk" aria-label="Read English aloud" title="Read English aloud"></button>
   <button class="icon px" id="cfg" aria-label="Settings" data-pi="gear"></button>
 </div>
@@ -199,7 +202,19 @@ const LANGS = [['zh','中文 Chinese'],['ja','日本語 Japanese'],['ko','한국
   ['ru','Русский'],['ar','العربية Arabic'],['hi','हिन्दी Hindi'],['th','ไทย Thai'],['vi','Tiếng Việt'],['id','Bahasa Indonesia'],['ms','Bahasa Melayu'],['tl','Filipino'],
   ['tr','Türkçe'],['nl','Nederlands'],['pl','Polski'],['uk','Українська'],['sv','Svenska'],['da','Dansk'],['no','Norsk'],['fi','Suomi'],['el','Ελληνικά'],['he','עברית'],
   ['cs','Čeština'],['ro','Română'],['hu','Magyar'],['bn','বাংলা'],['ta','தமிழ்'],['ur','اردو'],['fa','فارسی'],['en','English']];
-const SHORT = c => c === 'auto' ? 'Auto' : ((LANGS.find(l => l[0] === c) || [c, c])[1].split(' ')[0]);
+const UI_LOC = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+const dnCache = {};
+function nameIn(loc, code){
+  try { const dn = dnCache[loc] || (dnCache[loc] = new Intl.DisplayNames([loc], { type: 'language' })); const n = dn.of(code); return n && n.toLowerCase() !== code ? n : null; }
+  catch(e){ return null; }
+}
+const cap = (t, loc) => t ? t.charAt(0).toLocaleUpperCase(loc) + t.slice(1) : t;
+const fallbackName = c => (LANGS.find(l => l[0] === c) || [c, c])[1];
+const localName = c => cap(nameIn(UI_LOC, c), UI_LOC) || fallbackName(c);           // in the phone's language
+const nativeName = c => cap(nameIn(c, c), c) || fallbackName(c).split(' ')[0];       // in its own language
+const fullName = c => { const a = localName(c), b = nativeName(c); return a === b ? a : a + ' · ' + b; };
+const SHORT = c => c === 'auto' ? 'Auto' : localName(c);
+const sortedLangs = () => LANGS.map(l => l[0]).sort((a, b) => localName(a).localeCompare(localName(b), UI_LOC));
 const PLEASE = {en:'Please read',zh:'请看',ja:'読んでください',ko:'읽어 주세요',es:'Por favor, lea',pt:'Por favor, leia',fr:'Veuillez lire',de:'Bitte lesen',it:'Per favore, legga',ru:'Пожалуйста, прочтите',th:'กรุณาอ่าน',vi:'Vui lòng đọc',ar:'يرجى القراءة',id:'Silakan baca',tr:'Lütfen okuyun',hi:'कृपया पढ़ें'};
 const base = c => String(c || '').split(/[-_]/)[0].toLowerCase();
 const CJK = /[㐀-鿿豈-﫿]/;
@@ -653,11 +668,12 @@ $('cut').addEventListener('change', e => { S.cut = e.target.checked; save('cut')
 const TEST = {en:'Hi Pedro. This is how your translations will sound.', pt:'Oi Pedro. É assim que as suas traduções vão soar.', es:'Hola Pedro. Así sonarán tus traducciones.'};
 $('test').onclick = () => tts.say(TEST[S.mine] || TEST.en, S.mine, true);
 function langUI(){
-  const opts = withAuto => (withAuto ? '<option value="auto">Auto-detect</option>' : '') + LANGS.map(([c, n]) => '<option value="' + c + '">' + esc(n) + '</option>').join('');
+  const codes = sortedLangs();
+  const opts = withAuto => (withAuto ? '<option value="auto">Auto-detect</option>' : '') + codes.map(c => '<option value="' + c + '">' + esc(fullName(c)) + '</option>').join('');
   $('their').innerHTML = opts(true); $('their').value = S.their;
   $('mine').innerHTML = opts(false); $('mine').value = S.mine;
-  $('theirQ').innerHTML = '<option value="auto">Auto</option>' + LANGS.filter(l => l[0] !== S.mine).map(([c]) => '<option value="' + c + '">' + esc(SHORT(c)) + '</option>').join('');
-  $('theirQ').value = S.their;
+  $('theirQ').innerHTML = '<option value="auto">Auto</option>' + codes.filter(c => c !== S.mine).map(c => '<option value="' + c + '">' + esc(fullName(c)) + '</option>').join('');
+  $('theirQ').value = S.their; $('theirLbl').textContent = SHORT(S.their);
 }
 function setLang(which, v){ S[which] = v; save(which); langUI(); if (running && ws){ const old = ws; ws = null; try{ old.send(''); setTimeout(() => { try{ old.close() }catch(e){} }, 1500); }catch(e){} closeSeg(); connect(); } }
 $('their').addEventListener('change', e => setLang('their', e.target.value));

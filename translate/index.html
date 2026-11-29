@@ -116,7 +116,7 @@ a{color:var(--acc)}
   <div class="empty" id="empty">
     <div class="art" id="art" aria-hidden="true"></div>
     <h1 data-th="h1">Any language in the air,<br>yours in your ears.</h1>
-    <p data-th="p1">Tap <b>Start</b>, then hold your phone toward whoever's speaking. Each finished sentence gets read into your AirPods. Pick their language at the top, or leave it on Auto.</p>
+    <p data-th="p1">Tap <b>Start</b>, then hold your phone toward whoever's speaking. Each finished sentence gets read into your earbuds. Pick their language at the top, or leave it on Auto.</p>
     <p data-th="p2"><b>Two-way</b> also turns what you say into their language, to show or play for them. <b>Listen</b> translates everything into your language.</p>
     <p id="needKey" data-t="needKey" style="display:none;color:var(--zh)">First, add your Soniox API key in Settings.</p>
   </div>
@@ -144,12 +144,12 @@ a{color:var(--acc)}
   <div class="field">
     <label for="mine" data-t="mineLbl">My language</label>
     <select id="mine"></select>
-    <div class="hint" data-t="mineHint">What gets read into your AirPods.</div>
+    <div class="hint" data-t="mineHint">What gets read into your earbuds.</div>
   </div>
   <div class="field">
     <label for="mic" data-t="micLbl">Microphone</label>
     <select id="mic"><option value="" data-t="micDefault">Default</option></select>
-    <div class="hint" data-t="micHint">Pick "iPhone Microphone" if it's listed: it hears other people much better than the AirPods mic. Tap Start once to unlock this list.</div>
+    <div class="hint" data-t="micHint">Pick "iPhone Microphone" if it's listed: it hears other people much better than the earbuds mic. Tap Start once to unlock this list.</div>
   </div>
   <div class="field">
     <label for="engine" data-t="voiceLbl">Voice</label>
@@ -170,7 +170,7 @@ a{color:var(--acc)}
   </div>
   <div class="field">
     <div class="row"><label for="zhSpk" style="margin:0;color:var(--ink)" data-t="replyAloud">Also read my replies aloud in their language</label><input type="checkbox" id="zhSpk"></div>
-    <div class="hint" data-t="replyAloudHint">Off by default because the audio plays in your AirPods. Use the "Show" button on a reply to show the screen instead.</div>
+    <div class="hint" data-t="replyAloudHint">Off by default because the audio plays in your earbuds. Use the "Show" button on a reply to show the screen instead.</div>
   </div>
   <div class="field">
     <div class="row"><label for="boost" style="margin:0;color:var(--ink)" data-t="boost">Boost distant voices</label><input type="checkbox" id="boost"></div>
@@ -255,7 +255,7 @@ let renderQueued = false, stick = true;
 const PI = {
   spk:  ['............','.....#......','....##...#..','.#####....#.','.#####.#..#.','.#####..#.#.','.#####..#.#.','.#####.#..#.','.#####....#.','....##...#..','.....#......','............'],
   mute: ['............','.....#......','....##......','.#####......','.#####.#...#','.#####..#.#.','.#####...#..','.#####..#.#.','.#####.#...#','....##......','.....#......','............'],
-  gear: ['.....##.....','..#.####.#..','.##########.','..###..###..','.###....###.','####....####','####....####','.###....###.','..###..###..','.##########.','..#.####.#..','.....##.....'],
+  gear: ['......####......','......####......','..##..####..##..','..############..','...##########...','...##########...','#######..#######','######....######','######....######','#######..#######','...##########...','...##########...','..############..','..##..####..##..','......####......','......####......'],
   mic:  ['....####....','...######...','...######...','...######...','...######...','.#.######.#.','.#.######.#.','.#..####..#.','..#......#..','...######...','.....##.....','...######...'],
   stop: ['............','............','..########..','..########..','..########..','..########..','..########..','..########..','..########..','..########..','............','............'],
   eye:  ['............','............','....####....','..##....##..','.#...##...#.','#...####...#','#...####...#','.#...##...#.','..##....##..','....####....','............','............']

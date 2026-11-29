@@ -8,92 +8,108 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Translate">
-<meta name="theme-color" content="#121110">
+<meta name="theme-color" content="#3a2a22">
+<link rel="preload" href="pixelify.woff2" as="font" type="font/woff2" crossorigin>
 <title>Live Translate</title>
 <link rel="icon" href="data:,">
 <style>
-/* VOICE: calm, legible, built for a noisy street — huge English, quiet Chinese
-   IDEA: a live caption strip, like a subtitle track running under the world
-   PICTURE: the transcript itself; one big record button
-   COLOUR: warm black, paper white, vermilion accent
-   LAYOUT: top bar, scrolling captions, thumb-zone controls */
-:root{--bg:#121110;--panel:#1c1a18;--line:#2c2926;--ink:#f6f2ec;--mute:#9a938a;--dim:#6b655e;--acc:#ff5a36;--zh:#ffd27a;color-scheme:dark}
+/* VOICE: cozy night-market cabin — warm, calm, legible on a noisy street
+   IDEA: a little pixel-game dialogue box: what you hear arrives like game text
+   PICTURE: a glowing pixel lantern on the empty screen; the transcript itself while running
+   COLOUR: cocoa wood, candle cream, amber accent, lantern red, honey for Chinese
+   LAYOUT: top bar, scrolling dialogue boxes, chunky thumb-zone controls */
+@font-face{font-family:"Pixelify Sans";src:url("pixelify.woff2") format("woff2");font-weight:400 700;font-display:swap}
+:root{--bg:#2a1e19;--panel:#3a2a22;--panel2:#46332a;--line:#6b4c3b;--edge:#1b130f;--ink:#f8e9cf;--mute:#d2b796;--dim:#9a7b62;--acc:#f4a24a;--red:#d9573b;--zh:#ffd36b;--px:"Pixelify Sans",ui-monospace,monospace;color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;overflow:hidden;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+body{margin:0;background:var(--bg);background-image:conic-gradient(from 90deg at 2px 2px,transparent 25%,rgba(255,226,190,.035) 0);background-size:6px 6px;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;overflow:hidden;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.top{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line)}
-.title{font-weight:650;font-size:17px;flex:1;display:flex;align-items:center;gap:8px}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--dim);flex:none}
-.dot.on{background:var(--acc);box-shadow:0 0 0 0 rgba(255,90,54,.6);animation:pulse 1.6s infinite}
-.dot.wait{background:var(--zh)}
-@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(255,90,54,0)}100%{box-shadow:0 0 0 0 rgba(255,90,54,0)}}
-@media (prefers-reduced-motion:reduce){.dot.on{animation:none}}
-.status{font-size:13px;color:var(--mute);font-weight:400}
-.meter{height:4px;background:var(--line);border-radius:2px;margin-top:5px;overflow:hidden;width:100%;max-width:180px}
-.meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .08s linear}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+svg.pi{shape-rendering:crispEdges;display:block}
+/* the pixel frame: notched corners + chunky border + pressed-in bottom edge */
+.px{border:3px solid var(--edge);clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));box-shadow:inset 0 -4px 0 rgba(0,0,0,.28),inset 0 3px 0 rgba(255,235,205,.08)}
+button.px:active{box-shadow:inset 0 3px 0 rgba(0,0,0,.3);transform:translateY(1px)}
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:3px solid var(--edge);background:var(--panel)}
+.title{flex:1;display:flex;align-items:center;gap:10px}
+.title .name{font-family:var(--px);font-size:21px;line-height:1;letter-spacing:.5px}
 .title span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-.icon{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;flex:none}
-.icon svg{width:22px;height:22px}
+.dot{width:10px;height:10px;background:var(--dim);flex:none;box-shadow:0 0 0 2px var(--edge)}
+.dot.on{background:var(--red);animation:blink 1.2s steps(1) infinite}
+.dot.wait{background:var(--zh)}
+@keyframes blink{50%{background:#7d2f22}}
+@media (prefers-reduced-motion:reduce){.dot.on{animation:none}}
+.status{font-size:12px;color:var(--mute);margin-top:4px}
+.meter{height:8px;margin-top:5px;width:100%;max-width:170px;background:var(--edge);padding:2px}
+.meter i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--acc) 0 6px,transparent 6px 8px)}
+.icon{width:46px;height:46px;background:var(--panel2);display:grid;place-items:center;flex:none;color:var(--ink)}
+.icon svg{width:24px;height:24px}
 .icon.off{color:var(--dim)}
-#feed{flex:1;overflow-y:auto;padding:14px 16px 24px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-.empty{color:var(--mute);max-width:34em;margin:8vh auto 0;text-align:center}
-.empty h1{font-size:30px;line-height:1.1;color:var(--ink);margin:0 0 10px;text-wrap:balance}
+#feed{flex:1;overflow-y:auto;padding:14px 14px 24px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.empty{color:var(--mute);max-width:30em;margin:5vh auto 0;text-align:center}
+.empty .art{width:104px;height:auto;margin:0 auto 14px;filter:drop-shadow(0 0 18px rgba(244,162,74,.35))}
+.empty h1{font-family:var(--px);font-weight:600;font-size:31px;line-height:1.1;color:var(--acc);margin:0 0 12px;text-wrap:balance}
 .empty p{margin:0 0 10px}
-.seg{padding:12px 0 14px;border-bottom:1px solid var(--line)}
-.seg .o{color:var(--mute);font-size:15px;margin-bottom:4px}
-.seg .t{font-size:24px;line-height:1.3;font-weight:520}
-.seg.zh .t{color:var(--zh);font-size:26px}
+.empty b{color:var(--ink)}
+.seg{background:var(--panel);padding:12px 14px 14px;margin-bottom:12px}
+.seg .o{color:var(--mute);font-size:15px;margin-bottom:6px}
+.seg .t{font-family:var(--px),"PingFang SC",sans-serif;font-size:25px;line-height:1.3;color:var(--acc)}
+.seg.zh{background:#3d2e1d}
+.seg.zh .t{font-family:"PingFang SC",-apple-system,sans-serif;color:var(--zh);font-size:27px;font-weight:600}
 .nf{color:var(--dim)}
-.seg .acts{display:flex;gap:8px;margin-top:8px}
-.chip{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:14px}
-.chip.acc{border-color:var(--acc);color:var(--acc)}
-.bar{border-top:1px solid var(--line);background:var(--bg);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
-.seg-ctl{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;flex:1;max-width:260px}
-.seg-ctl button{flex:1;min-height:40px;border:0;background:none;border-radius:9px;font-size:14px;color:var(--mute)}
-.seg-ctl button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
-#go{margin-left:auto;min-width:132px;height:56px;border-radius:28px;border:0;background:var(--acc);color:#fff;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px}
-#go.stop{background:var(--ink);color:var(--bg)}
-#go svg{width:20px;height:20px}
-.err{margin:10px 16px 0;padding:10px 12px;border-radius:10px;background:#3a1712;color:#ffb4a3;font-size:14px;display:none}
+.seg .acts{display:flex;gap:8px;margin-top:10px}
+.chip{min-height:38px;padding:0 14px;background:var(--panel2);font-family:var(--px);font-size:16px;display:flex;align-items:center;gap:6px}
+.chip svg{width:16px;height:16px}
+.chip.acc{background:var(--acc);color:var(--edge)}
+.bar{border-top:3px solid var(--edge);background:var(--panel);padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
+.seg-ctl{display:flex;background:var(--edge);padding:3px;gap:3px;flex:1;max-width:250px}
+.seg-ctl button{flex:1;min-height:44px;border:0;background:var(--panel2);font-family:var(--px);font-size:17px;color:var(--mute)}
+.seg-ctl button[aria-pressed=true]{background:var(--ink);color:var(--edge)}
+#go{margin-left:auto;min-width:136px;height:58px;background:var(--acc);color:var(--edge);font-family:var(--px);font-weight:700;font-size:22px;display:flex;align-items:center;justify-content:center;gap:10px}
+#go.stop{background:var(--red);color:var(--ink)}
+#go svg{width:22px;height:22px}
+.err{margin:10px 14px 0;padding:10px 12px;background:#5a231a;color:#ffd0c2;font-size:14px;display:none;border:3px solid var(--edge)}
 .err.show{display:block}
 /* sheets */
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:10}
+.sheet{position:fixed;inset:0;background:rgba(20,12,8,.6);display:none;z-index:10}
 .sheet.show{display:block}
-.card{position:absolute;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;background:var(--panel);border-radius:20px 20px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
-.card h2{font-size:22px;margin:0 0 14px;display:flex;justify-content:space-between;align-items:center}
+.card{position:absolute;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;background:var(--panel);border-top:3px solid var(--edge);padding:18px 18px calc(22px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+.card h2{font-family:var(--px);font-weight:600;color:var(--acc);font-size:28px;margin:0 0 16px;display:flex;justify-content:space-between;align-items:center}
 .field{margin-bottom:16px}
-.field label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
-.field input[type=text],.field input[type=password],.field select{width:100%;min-height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+.field label{display:block;font-family:var(--px);font-size:17px;color:var(--ink);margin-bottom:6px}
+.row label{font-family:var(--px);font-size:17px}
+.field input[type=text],.field input[type=password],.field select{width:100%;min-height:48px;padding:0 12px;border:3px solid var(--edge);border-radius:0;background:var(--bg);font-size:16px;-webkit-appearance:none;appearance:none}
+.field select{background-image:linear-gradient(45deg,transparent 50%,var(--acc) 50%),linear-gradient(135deg,var(--acc) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px}
 .field .hint{font-size:13px;color:var(--dim);margin-top:6px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px}
-.row input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc)}
+.row input[type=checkbox]{-webkit-appearance:none;appearance:none;width:28px;height:28px;flex:none;border:3px solid var(--edge);background:var(--bg);margin:0;display:grid;place-items:center}
+.row input[type=checkbox]:checked{background:var(--acc)}
+.row input[type=checkbox]:checked::after{content:"";width:6px;height:12px;border:solid var(--edge);border-width:0 4px 4px 0;transform:translateY(-2px) rotate(45deg)}
 .row input[type=range]{flex:1;accent-color:var(--acc)}
-.btn{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn{min-height:48px;padding:0 18px;background:var(--panel2);font-family:var(--px);font-size:17px}
+.btn.pri{background:var(--acc);color:var(--edge)}
 .btns{display:flex;gap:10px;flex-wrap:wrap}
 a{color:var(--acc)}
-/* show-to-person overlay */
-#show{position:fixed;inset:0;background:#fffaf0;color:#14110f;z-index:20;display:none;flex-direction:column;padding:calc(20px + env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom))}
+/* show-to-person overlay: a warm paper card */
+#show{position:fixed;inset:0;background:#fbefd6;color:#2a1e19;z-index:20;display:none;flex-direction:column;padding:calc(20px + env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom))}
 #show.show{display:flex}
 #showTxt{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(34px,9vw,64px);line-height:1.3;font-weight:600;overflow-y:auto;font-family:"PingFang SC",-apple-system,sans-serif}
-#showSub{text-align:center;color:#6b655e;font-size:16px;margin-bottom:16px}
+#showSub{text-align:center;color:#8a6a52;font-family:var(--px),"PingFang SC",sans-serif;font-size:20px;margin-bottom:16px}
 #show .btns{justify-content:center}
-#show .btn{background:#14110f;color:#fffaf0;border:0;min-width:120px}
+#show .btn{background:#2a1e19;color:#fbefd6;min-width:128px}
 </style>
 </head>
 <body>
 <div class="top">
-  <div class="title"><span class="dot" id="dot"></span><div style="flex:1;min-width:0"><span>Live Translate <span class="status" id="status">· ready</span></span><div class="meter" aria-hidden="true"><i id="lvl"></i></div></div></div>
-  <button class="icon" id="spk" aria-label="Read English aloud" title="Read English aloud"></button>
-  <button class="icon" id="cfg" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  <div class="title"><span class="dot" id="dot"></span><div style="flex:1;min-width:0"><span class="name">Live Translate</span><span class="status" id="status">· ready</span><div class="meter" aria-hidden="true"><i id="lvl"></i></div></div></div>
+  <button class="icon px" id="spk" aria-label="Read English aloud" title="Read English aloud"></button>
+  <button class="icon px" id="cfg" aria-label="Settings" data-pi="gear"></button>
 </div>
 <div class="err" id="err"></div>
 <div id="feed">
   <div class="empty" id="empty">
-    <h1>Chinese in the air, English in your ears.</h1>
+    <div class="art" id="art" aria-hidden="true"></div>
+    <h1>Chinese in the air,<br>English in your ears.</h1>
     <p>Tap <b>Start</b>, then hold your phone toward whoever's speaking. Each finished sentence gets read into your AirPods.</p>
     <p><b>Two-way</b> also turns your English into Chinese you can show them. <b>Listen</b> only translates Chinese into English.</p>
     <p id="needKey" style="display:none;color:var(--zh)">First, add your Soniox API key in Settings.</p>
@@ -104,11 +120,11 @@ a{color:var(--acc)}
     <button id="mTwo" aria-pressed="true">Two-way</button>
     <button id="mOne" aria-pressed="false">Listen</button>
   </div>
-  <button id="go"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15zm6-3.5a.9.9 0 0 0-1.8 0 4.2 4.2 0 0 1-8.4 0 .9.9 0 0 0-1.8 0 6 6 0 0 0 5.1 5.9V20H9a.9.9 0 0 0 0 1.8h6a.9.9 0 0 0 0-1.8h-2.1v-2.6a6 6 0 0 0 5.1-5.9z"/></svg><span>Start</span></button>
+  <button id="go" class="px"><i data-pi="mic" style="display:contents"></i><span>Start</span></button>
 </div>
 
 <div class="sheet" id="sheet"><div class="card" role="dialog" aria-label="Settings">
-  <h2>Settings <button class="btn" id="close">Done</button></h2>
+  <h2>Settings <button class="btn px" id="close">Done</button></h2>
   <div class="field">
     <label for="key">Soniox API key</label>
     <input type="password" id="key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste key from console.soniox.com">
@@ -149,16 +165,16 @@ a{color:var(--acc)}
     <div class="hint">If several sentences pile up, drop the oldest so the voice stays near real time.</div>
   </div>
   <div class="btns">
-    <button class="btn" id="test">Test voice</button>
-    <button class="btn" id="copy">Copy transcript</button>
-    <button class="btn" id="clear">Clear</button>
+    <button class="btn px" id="test">Test voice</button>
+    <button class="btn px" id="copy">Copy transcript</button>
+    <button class="btn px" id="clear">Clear</button>
   </div>
 </div></div>
 
 <div id="show" role="dialog" aria-label="Show to the other person">
   <div id="showSub">Please read · 请看</div>
   <div id="showTxt"></div>
-  <div class="btns"><button class="btn" id="showSay">朗读 Speak</button><button class="btn" id="showX">Close</button></div>
+  <div class="btns"><button class="btn px" id="showSay">朗读 Speak</button><button class="btn px" id="showX">Close</button></div>
 </div>
 
 <script>
@@ -188,21 +204,39 @@ let segs = [];            // {orig, trans, tLang, spokenTo, done}
 let nfOrig = '', nfTrans = '';
 let renderQueued = false, stick = true;
 
+/* ---------- pixel icons & art (each string row is one pixel row) ---------- */
+const PI = {
+  spk:  ['............','.....#......','....##...#..','.#####....#.','.#####.#..#.','.#####..#.#.','.#####..#.#.','.#####.#..#.','.#####....#.','....##...#..','.....#......','............'],
+  mute: ['............','.....#......','....##......','.#####......','.#####.#...#','.#####..#.#.','.#####...#..','.#####..#.#.','.#####.#...#','....##......','.....#......','............'],
+  gear: ['.....##.....','..#.####.#..','.##########.','..###..###..','.###....###.','####....####','####....####','.###....###.','..###..###..','.##########.','..#.####.#..','.....##.....'],
+  mic:  ['....####....','...######...','...######...','...######...','...######...','.#.######.#.','.#.######.#.','.#..####..#.','..#......#..','...######...','.....##.....','...######...'],
+  stop: ['............','............','..########..','..########..','..########..','..########..','..########..','..########..','..########..','..########..','............','............'],
+  eye:  ['............','............','....####....','..##....##..','.#...##...#.','#...####...#','#...####...#','.#...##...#.','..##....##..','....####....','............','............']
+};
+function pixelSvg(rows, colors){
+  const h = rows.length, w = rows[0].length; let out = '';
+  rows.forEach((r, y) => { let x = 0; while (x < w){ const c = r[x]; if (c === '.'){ x++; continue; } let e = x; while (e < w && r[e] === c) e++;
+    out += '<rect x="' + x + '" y="' + y + '" width="' + (e - x) + '" height="1"' + (colors ? ' fill="' + colors[c] + '"' : '') + '/>'; x = e; } });
+  return '<svg class="pi" viewBox="0 0 ' + w + ' ' + h + '"' + (colors ? '' : ' fill="currentColor"') + ' aria-hidden="true">' + out + '</svg>';
+}
+const pi = n => pixelSvg(PI[n]);
+const LANTERN = ['.......bb.......','.....bbbbbb.....','....rrrrrrrr....','...rhrdrrdrrr...','..rhrdrryrdrrr..','..rhrdryyydrrr..','.rrhdryyyyydrrr.','.rrhdryyyyydrrr.','.rrhdryyyyydrrr.','..rrdryyyydrrr..','..rrrdrryrdrrr..','...rrdrrrrdrr...','....rrrrrrrr....','.....bbbbbb.....','.......oo.......','......o..o......','.......oo.......','......oooo......','......o.oo......','.......o.o......'];
+document.querySelectorAll('[data-pi]').forEach(el => { el.innerHTML = pi(el.dataset.pi); });
+$('art').innerHTML = pixelSvg(LANTERN, { b:'#7a5238', r:'#d9573b', d:'#a43a28', h:'#f08466', y:'#ffd36b', o:'#f4a24a' });
+
 /* ---------- UI helpers ---------- */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function setStatus(txt, state){ $('status').textContent = '· ' + txt; $('dot').className = 'dot' + (state ? ' ' + state : ''); }
 function showErr(msg){ const e = $('err'); e.textContent = msg; e.classList.toggle('show', !!msg); }
 function speakerIcon(){
-  $('spk').innerHTML = S.speak
-    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9a4.2 4.2 0 0 1 0 6M18.6 6.5a7.8 7.8 0 0 1 0 11"/></svg>'
-    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>';
+  $('spk').innerHTML = pi(S.speak ? 'spk' : 'mute');
   $('spk').classList.toggle('off', !S.speak);
   $('spk').setAttribute('aria-pressed', String(S.speak));
 }
 function modeUI(){ $('mTwo').setAttribute('aria-pressed', String(S.mode==='two')); $('mOne').setAttribute('aria-pressed', String(S.mode==='one')); }
 function goUI(){
   const b = $('go'); b.classList.toggle('stop', running);
-  b.querySelector('span').textContent = running ? 'Stop' : 'Start';
+  b.innerHTML = pi(running ? 'stop' : 'mic') + '<span>' + (running ? 'Stop' : 'Start') + '</span>';
   const nk = emptyEl.querySelector('#needKey'); if (nk) nk.style.display = S.key ? 'none' : 'block';
 }
 
@@ -220,9 +254,9 @@ function render(){
     const o = esc(s.orig.trim()) + (isLast && nfOrig ? '<span class="nf">' + esc(nfOrig) + '</span>' : '');
     const t = esc(s.trans.trim()) + (isLast && nfTrans ? '<span class="nf">' + esc(nfTrans) + '</span>' : '');
     const zh = s.tLang === 'zh';
-    const acts = zh && s.trans.trim() ? '<div class="acts"><button class="chip acc" data-show="'+i+'">Show</button><button class="chip" data-say="'+i+'">Speak</button></div>'
+    const acts = zh && s.trans.trim() ? '<div class="acts"><button class="chip px acc" data-show="'+i+'">' + pi('eye') + 'Show</button><button class="chip px" data-say="'+i+'">' + pi('spk') + 'Speak</button></div>'
                : (s.trans.trim() ? '<div class="acts" style="display:none"></div>' : '');
-    return '<div class="seg' + (zh ? ' zh' : '') + '">' + (o ? '<div class="o">' + o + '</div>' : '') + (t ? '<div class="t">' + t + '</div>' : '') + acts + '</div>';
+    return '<div class="seg px' + (zh ? ' zh' : '') + '">' + (o ? '<div class="o">' + o + '</div>' : '') + (t ? '<div class="t">' + t + '</div>' : '') + acts + '</div>';
   }).join('');
   if (stick) feed.scrollTop = feed.scrollHeight;
 }

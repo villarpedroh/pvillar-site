@@ -34,7 +34,8 @@ svg.pi{shape-rendering:crispEdges;display:block}
 button.px:active{box-shadow:inset 0 3px 0 rgba(0,0,0,.3);transform:translateY(1px)}
 .top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:3px solid var(--edge);background:var(--panel)}
 .title{flex:1;display:flex;align-items:center;gap:10px}
-.title .name{font-family:var(--px);font-size:21px;line-height:1;letter-spacing:.5px}
+.title .name{color:var(--acc);line-height:0}
+.title .name svg{height:30px;width:auto}
 .title span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 .dot{width:10px;height:10px;background:var(--dim);flex:none;box-shadow:0 0 0 2px var(--edge)}
 .dot.on{background:var(--red);animation:blink 1.2s steps(1) infinite}
@@ -115,7 +116,7 @@ a{color:var(--acc)}
 </head>
 <body>
 <div class="top">
-  <div class="title"><span class="dot" id="dot"></span><div style="flex:1;min-width:0"><span class="name" data-t="title">Papo</span><span class="status" id="status"></span><div class="meter" aria-hidden="true"><i id="lvl"></i></div></div></div>
+  <div class="title"><span class="dot" id="dot"></span><div style="flex:1;min-width:0"><span class="name" id="logo" role="img" aria-label="Papo"></span><span class="status" id="status"></span><div class="meter" aria-hidden="true"><i id="lvl"></i></div></div></div>
   <label class="lang"><span id="theirLbl"></span><select id="theirQ" data-ta="ariaTheir" aria-label="Their language"></select></label>
   <button class="icon px" id="spk" data-ta="ariaSpk" aria-label="Read translations aloud"></button>
   <button class="icon px" id="cfg" data-ta="settings" aria-label="Settings" data-pi="gear"></button>
@@ -280,7 +281,9 @@ function pixelSvg(rows, colors){
   return '<svg class="pi" viewBox="0 0 ' + w + ' ' + h + '"' + (colors ? '' : ' fill="currentColor"') + ' aria-hidden="true">' + out + '</svg>';
 }
 const pi = n => pixelSvg(PI[n]);
+const LOGO = ['#####....####...#####....####.','######..######..######..######','##..##..##..##..##..##..##..##','##..##..##..##..##..##..##..##','##..##..##..##..##..##..##..##','##..##..##..##..##..##..##..##','##..##..##..##..##..##..##..##','##..##..##..##..##..##..##..##','##..##..##..##..##..##..##..##','##..##..##..##..##..##..##..##','##..##..##..##..##..##..##..##','##..##..##..##..##..##..##..##','######..##..##..######..##..##','#####...##..##..#####...##..##','##......######..##......##..##','##......######..##......##..##','##......##..##..##......##..##','##......##..##..##......##..##','##......##..##..##......##..##','##......##..##..##......##..##','##......##..##..##......##..##','##......##..##..##......##..##','##......##..##..##......##..##','##......##..##..##......##..##','##......##..##..##......##..##','##......##..##..##......##..##','##......##..##..##......##..##','##......##..##..##......##..##','##......##..##..##......######','##......##..##..##.......####.'];
 document.querySelectorAll('[data-pi]').forEach(el => { el.innerHTML = pi(el.dataset.pi); });
+$('logo').innerHTML = pixelSvg(LOGO);
 
 /* ---------- UI helpers ---------- */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

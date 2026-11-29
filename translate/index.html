@@ -106,93 +106,94 @@ a{color:var(--acc)}
 </head>
 <body>
 <div class="top">
-  <div class="title"><span class="dot" id="dot"></span><div style="flex:1;min-width:0"><span class="name">Translate</span><span class="status" id="status">· ready</span><div class="meter" aria-hidden="true"><i id="lvl"></i></div></div></div>
-  <label class="lang"><span id="theirLbl"></span><select id="theirQ" aria-label="Their language"></select></label>
-  <button class="icon px" id="spk" aria-label="Read English aloud" title="Read English aloud"></button>
-  <button class="icon px" id="cfg" aria-label="Settings" data-pi="gear"></button>
+  <div class="title"><span class="dot" id="dot"></span><div style="flex:1;min-width:0"><span class="name" data-t="title">Translate</span><span class="status" id="status">· ready</span><div class="meter" aria-hidden="true"><i id="lvl"></i></div></div></div>
+  <label class="lang"><span id="theirLbl"></span><select id="theirQ" data-ta="ariaTheir" aria-label="Their language"></select></label>
+  <button class="icon px" id="spk" data-ta="ariaSpk" aria-label="Read translations aloud"></button>
+  <button class="icon px" id="cfg" data-ta="settings" aria-label="Settings" data-pi="gear"></button>
 </div>
 <div class="err" id="err"></div>
 <div id="feed">
   <div class="empty" id="empty">
     <div class="art" id="art" aria-hidden="true"></div>
-    <h1>Any language in the air,<br>yours in your ears.</h1>
-    <p>Tap <b>Start</b>, then hold your phone toward whoever's speaking. Each finished sentence gets read into your AirPods. Pick their language at the top, or leave it on Auto.</p>
-    <p><b>Two-way</b> also turns what you say into their language, to show or play for them. <b>Listen</b> translates everything into your language.</p>
-    <p id="needKey" style="display:none;color:var(--zh)">First, add your Soniox API key in Settings.</p>
+    <h1 data-th="h1">Any language in the air,<br>yours in your ears.</h1>
+    <p data-th="p1">Tap <b>Start</b>, then hold your phone toward whoever's speaking. Each finished sentence gets read into your AirPods. Pick their language at the top, or leave it on Auto.</p>
+    <p data-th="p2"><b>Two-way</b> also turns what you say into their language, to show or play for them. <b>Listen</b> translates everything into your language.</p>
+    <p id="needKey" data-t="needKey" style="display:none;color:var(--zh)">First, add your Soniox API key in Settings.</p>
   </div>
 </div>
 <div class="bar">
   <div class="seg-ctl" role="group" aria-label="Mode">
-    <button id="mTwo" aria-pressed="true">Two-way</button>
-    <button id="mOne" aria-pressed="false">Listen</button>
+    <button id="mTwo" data-t="twoWay" aria-pressed="true">Two-way</button>
+    <button id="mOne" data-t="listen" aria-pressed="false">Listen</button>
   </div>
   <button id="go" class="px"><i data-pi="mic" style="display:contents"></i><span>Start</span></button>
 </div>
 
-<div class="sheet" id="sheet"><div class="card" role="dialog" aria-label="Settings">
-  <h2>Settings <button class="btn px" id="close">Done</button></h2>
+<div class="sheet" id="sheet"><div class="card" role="dialog" data-ta="settings" aria-label="Settings">
+  <h2><span data-t="settings">Settings</span> <button class="btn px" id="close" data-t="done">Done</button></h2>
   <div class="field">
-    <label for="key">Soniox API key</label>
-    <input type="password" id="key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste key from console.soniox.com">
-    <div class="hint">Stored only on this device. Get one at <a href="https://console.soniox.com" target="_blank" rel="noopener">console.soniox.com</a>.</div>
+    <label for="key" data-t="keyLbl">Soniox API key</label>
+    <input type="password" id="key" autocomplete="off" autocapitalize="off" spellcheck="false" data-tp="keyPh" placeholder="Paste key from console.soniox.com">
+    <div class="hint" data-th="keyHint">Stored only on this device. Get one at <a href="https://console.soniox.com" target="_blank" rel="noopener">console.soniox.com</a>.</div>
   </div>
   <div class="field">
-    <label for="their">Their language</label>
+    <label for="their" data-t="theirLbl">Their language</label>
     <select id="their"></select>
-    <div class="hint">Auto-detect works for listening. Two-way needs a specific language.</div>
+    <div class="hint" data-t="theirHint">Auto-detect works for listening. Two-way needs a specific language.</div>
   </div>
   <div class="field">
-    <label for="mine">My language</label>
+    <label for="mine" data-t="mineLbl">My language</label>
     <select id="mine"></select>
-    <div class="hint">What gets read into your AirPods.</div>
+    <div class="hint" data-t="mineHint">What gets read into your AirPods.</div>
   </div>
   <div class="field">
-    <label for="mic">Microphone</label>
-    <select id="mic"><option value="">Default</option></select>
-    <div class="hint">Pick "iPhone Microphone" if it's listed: it hears other people much better than the AirPods mic. Tap Start once to unlock this list.</div>
+    <label for="mic" data-t="micLbl">Microphone</label>
+    <select id="mic"><option value="" data-t="micDefault">Default</option></select>
+    <div class="hint" data-t="micHint">Pick "iPhone Microphone" if it's listed: it hears other people much better than the AirPods mic. Tap Start once to unlock this list.</div>
   </div>
   <div class="field">
-    <label for="engine">Voice</label>
-    <select id="engine"><option value="soniox">AI voice · natural</option><option value="ios">iPhone voice · free</option></select>
-    <div class="hint">The AI voice uses your Soniox key (about $0.70 per hour of speech it reads). If it fails, the app falls back to the iPhone voice automatically.</div>
+    <label for="engine" data-t="voiceLbl">Voice</label>
+    <select id="engine"><option value="soniox" data-t="aiOpt">AI voice · natural</option><option value="ios" data-t="iosOpt">iPhone voice · free</option></select>
+    <div class="hint" data-t="voiceHint">The AI voice uses your Soniox key (about $0.70 per hour of speech it reads). If it fails, the app falls back to the iPhone voice automatically.</div>
   </div>
   <div class="field" id="sxField">
-    <label for="sxVoice">AI voice</label>
+    <label for="sxVoice" data-t="aiVoiceLbl">AI voice</label>
     <select id="sxVoice"></select>
   </div>
   <div class="field" id="iosField">
-    <label for="voice">iPhone English voice</label>
+    <label for="voice" data-t="iosVoiceLbl">iPhone English voice</label>
     <select id="voice"></select>
-    <div class="hint">For better voices, download an Enhanced or Premium one in iOS Settings → Accessibility → Spoken Content → Voices → English.</div>
+    <div class="hint" data-t="iosVoiceHint">For better voices, download an Enhanced or Premium one in iOS Settings → Accessibility → Spoken Content → Voices → English.</div>
   </div>
   <div class="field">
-    <div class="row"><label for="rate" style="margin:0">Speed</label><input type="range" id="rate" min="0.8" max="1.6" step="0.05"><span id="rateV" style="width:3em;text-align:right"></span></div>
+    <div class="row"><label for="rate" style="margin:0" data-t="speed">Speed</label><input type="range" id="rate" min="0.8" max="1.6" step="0.05"><span id="rateV" style="width:3em;text-align:right"></span></div>
   </div>
   <div class="field">
-    <div class="row"><label for="zhSpk" style="margin:0;color:var(--ink)">Also read my replies aloud in their language</label><input type="checkbox" id="zhSpk"></div>
-    <div class="hint">Off by default because the audio plays in your AirPods. Use the "Show" button on a reply to show the screen instead.</div>
+    <div class="row"><label for="zhSpk" style="margin:0;color:var(--ink)" data-t="replyAloud">Also read my replies aloud in their language</label><input type="checkbox" id="zhSpk"></div>
+    <div class="hint" data-t="replyAloudHint">Off by default because the audio plays in your AirPods. Use the "Show" button on a reply to show the screen instead.</div>
   </div>
   <div class="field">
-    <div class="row"><label for="boost" style="margin:0;color:var(--ink)">Boost distant voices</label><input type="checkbox" id="boost"></div>
-    <div class="hint">Turns off the phone's "voice isolation" (which is tuned to your own voice) and amplifies the mic. Leave on unless it picks up too much noise.</div>
+    <div class="row"><label for="boost" style="margin:0;color:var(--ink)" data-t="boost">Boost distant voices</label><input type="checkbox" id="boost"></div>
+    <div class="hint" data-t="boostHint">Turns off the phone's "voice isolation" (which is tuned to your own voice) and amplifies the mic. Leave on unless it picks up too much noise.</div>
   </div>
   <div class="field">
-    <div class="row"><label for="cut" style="margin:0;color:var(--ink)">Skip ahead when behind</label><input type="checkbox" id="cut"></div>
-    <div class="hint">If several sentences pile up, drop the oldest so the voice stays near real time.</div>
+    <div class="row"><label for="cut" style="margin:0;color:var(--ink)" data-t="cut">Skip ahead when behind</label><input type="checkbox" id="cut"></div>
+    <div class="hint" data-t="cutHint">If several sentences pile up, drop the oldest so the voice stays near real time.</div>
   </div>
   <div class="btns">
-    <button class="btn px" id="test">Test voice</button>
-    <button class="btn px" id="copy">Copy transcript</button>
-    <button class="btn px" id="clear">Clear</button>
+    <button class="btn px" id="test" data-t="test">Test voice</button>
+    <button class="btn px" id="copy" data-t="copy">Copy transcript</button>
+    <button class="btn px" id="clear" data-t="clear">Clear</button>
   </div>
 </div></div>
 
-<div id="show" role="dialog" aria-label="Show to the other person">
+<div id="show" role="dialog" data-ta="ariaShow" aria-label="Show to the other person">
   <div id="showSub">Please read</div>
   <div id="showTxt"></div>
-  <div class="btns"><button class="btn px" id="showSay">朗读 Speak</button><button class="btn px" id="showX">Close</button></div>
+  <div class="btns"><button class="btn px" id="showSay" data-t="speak">Speak</button><button class="btn px" id="showX" data-t="close">Close</button></div>
 </div>
 
+<script src="i18n.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -203,6 +204,17 @@ const LANGS = [['zh','中文 Chinese'],['ja','日本語 Japanese'],['ko','한국
   ['tr','Türkçe'],['nl','Nederlands'],['pl','Polski'],['uk','Українська'],['sv','Svenska'],['da','Dansk'],['no','Norsk'],['fi','Suomi'],['el','Ελληνικά'],['he','עברית'],
   ['cs','Čeština'],['ro','Română'],['hu','Magyar'],['bn','বাংলা'],['ta','தமிழ்'],['ur','اردو'],['fa','فارسی'],['en','English']];
 const UI_LOC = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+const STR = (window.I18N && (I18N[String(UI_LOC).split(/[-_]/)[0].toLowerCase()] || I18N.en)) || {};
+const t = (k, vars) => { let v = STR[k] || (window.I18N && I18N.en[k]) || k; if (vars) for (const n in vars) v = v.split('{' + n + '}').join(vars[n]); return v; };
+function applyI18n(){
+  document.documentElement.lang = String(UI_LOC).split(/[-_]/)[0];
+  document.title = t('title');
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll('[data-th]').forEach(el => { el.innerHTML = t(el.dataset.th, { link: '<a href="https://console.soniox.com" target="_blank" rel="noopener">console.soniox.com</a>' }); });
+  document.querySelectorAll('[data-tp]').forEach(el => { el.placeholder = t(el.dataset.tp); });
+  document.querySelectorAll('[data-ta]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.ta)); });
+}
+applyI18n();
 const dnCache = {};
 function nameIn(loc, code){
   try { const dn = dnCache[loc] || (dnCache[loc] = new Intl.DisplayNames([loc], { type: 'language' })); const n = dn.of(code); return n && n.toLowerCase() !== code ? n : null; }
@@ -213,7 +225,7 @@ const fallbackName = c => (LANGS.find(l => l[0] === c) || [c, c])[1];
 const localName = c => cap(nameIn(UI_LOC, c), UI_LOC) || fallbackName(c);           // in the phone's language
 const nativeName = c => cap(nameIn(c, c), c) || fallbackName(c).split(' ')[0];       // in its own language
 const fullName = c => { const a = localName(c), b = nativeName(c); return a === b ? a : a + ' · ' + b; };
-const SHORT = c => c === 'auto' ? 'Auto' : localName(c);
+const SHORT = c => c === 'auto' ? t('auto') : localName(c);
 const sortedLangs = () => LANGS.map(l => l[0]).sort((a, b) => localName(a).localeCompare(localName(b), UI_LOC));
 const PLEASE = {en:'Please read',zh:'请看',ja:'読んでください',ko:'읽어 주세요',es:'Por favor, lea',pt:'Por favor, leia',fr:'Veuillez lire',de:'Bitte lesen',it:'Per favore, legga',ru:'Пожалуйста, прочтите',th:'กรุณาอ่าน',vi:'Vui lòng đọc',ar:'يرجى القراءة',id:'Silakan baca',tr:'Lütfen okuyun',hi:'कृपया पढ़ें'};
 const base = c => String(c || '').split(/[-_]/)[0].toLowerCase();
@@ -271,7 +283,7 @@ function speakerIcon(){
 function modeUI(){ $('mTwo').setAttribute('aria-pressed', String(S.mode==='two')); $('mOne').setAttribute('aria-pressed', String(S.mode==='one')); }
 function goUI(){
   const b = $('go'); b.classList.toggle('stop', running);
-  b.innerHTML = pi(running ? 'stop' : 'mic') + '<span>' + (running ? 'Stop' : 'Start') + '</span>';
+  b.innerHTML = pi(running ? 'stop' : 'mic') + '<span>' + t(running ? 'stop' : 'start') + '</span>';
   const nk = emptyEl.querySelector('#needKey'); if (nk) nk.style.display = S.key ? 'none' : 'block';
 }
 
@@ -287,11 +299,11 @@ function render(){
   feed.innerHTML = segs.map((s, i) => {
     const isLast = i === last;
     const o = esc(s.orig.trim()) + (isLast && nfOrig ? '<span class="nf">' + esc(nfOrig) + '</span>' : '');
-    const t = esc(s.trans.trim()) + (isLast && nfTrans ? '<span class="nf">' + esc(nfTrans) + '</span>' : '');
+    const tx = esc(s.trans.trim()) + (isLast && nfTrans ? '<span class="nf">' + esc(nfTrans) + '</span>' : '');
     const zh = !!s.tLang && s.tLang !== S.mine;
-    const acts = zh && s.trans.trim() ? '<div class="acts"><button class="chip px acc" data-show="'+i+'">' + pi('eye') + 'Show</button><button class="chip px" data-say="'+i+'">' + pi('spk') + 'Speak</button></div>'
+    const acts = zh && s.trans.trim() ? '<div class="acts"><button class="chip px acc" data-show="'+i+'">' + pi('eye') + esc(t('show')) + '</button><button class="chip px" data-say="'+i+'">' + pi('spk') + esc(t('speak')) + '</button></div>'
                : (s.trans.trim() ? '<div class="acts" style="display:none"></div>' : '');
-    return '<div class="seg px' + (zh ? ' them' : '') + '"' + (zh ? ' lang="' + esc(s.tLang) + '"' : '') + '>' + (o ? '<div class="o">' + o + '</div>' : '') + (t ? '<div class="t">' + t + '</div>' : '') + acts + '</div>';
+    return '<div class="seg px' + (zh ? ' them' : '') + '"' + (zh ? ' lang="' + esc(s.tLang) + '"' : '') + '>' + (o ? '<div class="o">' + o + '</div>' : '') + (tx ? '<div class="t">' + tx + '</div>' : '') + acts + '</div>';
   }).join('');
   if (stick) feed.scrollTop = feed.scrollHeight;
 }
@@ -374,7 +386,7 @@ const sxTts = (() => {
     if (m.stream_id && m.stream_id !== curId) return;
     if (m.error_code || m.error_message){
       if (lastHadSpeed && !noSpeed && curItem){ noSpeed = true; q.unshift(curItem); }
-      else { showErr('AI voice: ' + (m.error_message || 'error') + ' · using iPhone voice'); if (curItem) onFail(curItem); }
+      else { showErr(t('errAi', { m: m.error_message || 'error' })); if (curItem) onFail(curItem); }
       curItem = null; curId = null; clearTimeout(watchdog); pump(); return;
     }
     if (m.audio) play(m.audio);
@@ -434,8 +446,8 @@ function engineUI(){
 }
 function fillVoices(){
   const sel = $('voice'); const en = iosTts.voices().filter(v => /^en/i.test(v.lang));
-  if (!en.length){ sel.innerHTML = '<option value="">System default</option>'; return; }
-  sel.innerHTML = '<option value="">Best available</option>' + en.map(v => '<option value="' + esc(v.voiceURI) + '"' + (v.voiceURI === S.voice ? ' selected' : '') + '>' + esc(v.name + ' (' + v.lang + ')') + '</option>').join('');
+  if (!en.length){ sel.innerHTML = '<option value="">' + esc(t('sysDefault')) + '</option>'; return; }
+  sel.innerHTML = '<option value="">' + esc(t('best')) + '</option>' + en.map(v => '<option value="' + esc(v.voiceURI) + '"' + (v.voiceURI === S.voice ? ' selected' : '') + '>' + esc(v.name + ' (' + v.lang + ')') + '</option>').join('');
 }
 
 /* speak finished pieces of a segment's translation */
@@ -553,9 +565,9 @@ async function listMics(){
   try{
     const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
     const sel = $('mic');
-    sel.innerHTML = '<option value="">Default</option>' + devs.map((d,i) => '<option value="' + esc(d.deviceId) + '"' + (d.deviceId === S.mic ? ' selected' : '') + '>' + esc(d.label || ('Microphone ' + (i+1))) + '</option>').join('');
+    sel.innerHTML = '<option value="">' + esc(t('micDefault')) + '</option>' + devs.map((d,i) => '<option value="' + esc(d.deviceId) + '"' + (d.deviceId === S.mic ? ' selected' : '') + '>' + esc(d.label || (t('mic') + ' ' + (i+1))) + '</option>').join('');
     const active = stream && stream.getAudioTracks()[0];
-    if (active && running && ws && ws.readyState === 1) setStatus('listening · ' + pairLabel(), 'on');
+    if (active && running && ws && ws.readyState === 1) setStatus(t('listening') + ' · ' + pairLabel(), 'on');
   }catch(e){}
 }
 
@@ -570,26 +582,26 @@ function config(){
   return c;
 }
 function pairLabel(){
-  if (S.mode === 'two' && S.their === 'auto') return 'Auto → ' + SHORT(S.mine) + ' · pick a language for two-way';
+  if (S.mode === 'two' && S.their === 'auto') return 'Auto → ' + SHORT(S.mine) + ' · ' + t('pickTwoWay');
   return SHORT(S.their) + (S.mode === 'two' ? ' ⇄ ' : ' → ') + SHORT(S.mine);
 }
 function connect(){
   clearTimeout(reconnectTimer);
-  setStatus('connecting…', 'wait');
+  setStatus(t('connecting'), 'wait');
   let sock;
   try { sock = new WebSocket(WS_URL, ['soniox-api-key', S.key]); }
-  catch(e){ showErr('Could not open connection: ' + e.message + '. Check the API key has no spaces.'); stop(); return; }
+  catch(e){ showErr(t('errConnect', { m: e.message })); stop(); return; }
   ws = sock;
   sock.onopen = () => {
     sock.send(JSON.stringify(config()));
     showErr(''); const tr = stream && stream.getAudioTracks()[0];
-    setStatus('listening · ' + pairLabel(), 'on');
+    setStatus(t('listening') + ' · ' + pairLabel(), 'on');
   };
   sock.onmessage = e => {
     let m; try{ m = JSON.parse(e.data) }catch(_){ return }
     if (m.error_code || m.error_message){
       const code = m.error_code;
-      showErr('Soniox: ' + (m.error_message || 'error') + (code ? ' (' + code + ')' : '') + (code === 401 ? '. Check your API key in Settings.' : code === 402 ? '. Add credit at console.soniox.com.' : ''));
+      showErr('Soniox: ' + (m.error_message || 'error') + (code ? ' (' + code + ')' : '') + (code === 401 ? '. ' + t('errKey') : code === 402 ? '. ' + t('errCredit') : ''));
       if (code === 401 || code === 402 || code === 400) { stop(); }
       return;
     }
@@ -601,8 +613,8 @@ function connect(){
     if (ws !== sock) return;
     ws = null;
     if (running){
-      setStatus('reconnecting…', 'wait');
-      if (ev.code === 1008 || ev.code === 4001) { showErr('Connection refused. Check your Soniox API key in Settings.'); stop(); return; }
+      setStatus(t('reconnecting'), 'wait');
+      if (ev.code === 1008 || ev.code === 4001) { showErr(t('errRefused')); stop(); return; }
       reconnectTimer = setTimeout(connect, 900);
     }
   };
@@ -611,12 +623,12 @@ function connect(){
 /* ---------- start / stop ---------- */
 async function start(){
   if (!S.key){ openSheet(); $('key').focus(); return; }
-  if (!window.WebSocket || !navigator.mediaDevices){ showErr('This browser can’t record audio. Open the page in Safari.'); return; }
+  if (!window.WebSocket || !navigator.mediaDevices){ showErr(t('errBrowser')); return; }
   tts.unlock();
   running = true; goUI(); showErr('');
   try { await startAudio(); }
-  catch(e){ running = false; goUI(); setStatus('ready'); stopAudio();
-    showErr(e.name === 'NotAllowedError' ? 'Microphone blocked. Allow it in Settings → Safari → Microphone (or aA menu → Website Settings), then try again.' : 'Mic error: ' + e.message); return; }
+  catch(e){ running = false; goUI(); setStatus(t('ready')); stopAudio();
+    showErr(e.name === 'NotAllowedError' ? t('errMicBlocked') : t('errMic', { m: e.message })); return; }
   connect();
   try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch(e){}
 }
@@ -632,7 +644,7 @@ function stop(){
   }
   ws = null;
   closeSeg(); queueRender();
-  setStatus('stopped');
+  setStatus(t('stopped'));
   try{ wakeLock && wakeLock.release(); }catch(e){} wakeLock = null;
 }
 document.addEventListener('visibilitychange', async () => {
@@ -665,14 +677,14 @@ $('rate').addEventListener('input', e => { S.rate = +e.target.value; save('rate'
 $('zhSpk').addEventListener('change', e => { S.zhSpk = e.target.checked; save('zhSpk'); });
 $('boost').addEventListener('change', e => { S.boost = e.target.checked; save('boost'); if (running){ stop(); setTimeout(start, 300); } });
 $('cut').addEventListener('change', e => { S.cut = e.target.checked; save('cut'); });
-const TEST = {en:'Hi Pedro. This is how your translations will sound.', pt:'Oi Pedro. É assim que as suas traduções vão soar.', es:'Hola Pedro. Así sonarán tus traducciones.'};
+const TEST = {en:'Hi Pedro. This is how your translations will sound.', pt:'Oi Pedro. É assim que as suas traduções vão soar.', es:'Hola Pedro. Así sonarán tus traducciones.', zh:'你好，Pedro。这就是你的翻译听起来的样子。', ja:'こんにちは、Pedro。翻訳はこんなふうに聞こえます。', ko:'안녕하세요, Pedro. 번역은 이렇게 들립니다.', fr:'Salut Pedro. Voici comment tes traductions vont sonner.', de:'Hallo Pedro. So werden deine Übersetzungen klingen.', it:'Ciao Pedro. Ecco come suoneranno le tue traduzioni.'};
 $('test').onclick = () => tts.say(TEST[S.mine] || TEST.en, S.mine, true);
 function langUI(){
   const codes = sortedLangs();
-  const opts = withAuto => (withAuto ? '<option value="auto">Auto-detect</option>' : '') + codes.map(c => '<option value="' + c + '">' + esc(fullName(c)) + '</option>').join('');
+  const opts = withAuto => (withAuto ? '<option value="auto">' + esc(t('autoDetect')) + '</option>' : '') + codes.map(c => '<option value="' + c + '">' + esc(fullName(c)) + '</option>').join('');
   $('their').innerHTML = opts(true); $('their').value = S.their;
   $('mine').innerHTML = opts(false); $('mine').value = S.mine;
-  $('theirQ').innerHTML = '<option value="auto">Auto</option>' + codes.filter(c => c !== S.mine).map(c => '<option value="' + c + '">' + esc(fullName(c)) + '</option>').join('');
+  $('theirQ').innerHTML = '<option value="auto">' + esc(t('auto')) + '</option>' + codes.filter(c => c !== S.mine).map(c => '<option value="' + c + '">' + esc(fullName(c)) + '</option>').join('');
   $('theirQ').value = S.their; $('theirLbl').textContent = SHORT(S.their);
 }
 function setLang(which, v){ S[which] = v; save(which); langUI(); if (running && ws){ const old = ws; ws = null; try{ old.send(''); setTimeout(() => { try{ old.close() }catch(e){} }, 1500); }catch(e){} closeSeg(); connect(); } }
@@ -682,8 +694,8 @@ $('mine').addEventListener('change', e => setLang('mine', e.target.value));
 $('clear').onclick = () => { segs = []; nfOrig = nfTrans = ''; queueRender(); closeSheet(); };
 $('copy').onclick = async () => {
   const txt = segs.map(s => (s.orig.trim() ? s.orig.trim() + '\n' : '') + s.trans.trim()).filter(Boolean).join('\n\n');
-  try{ await navigator.clipboard.writeText(txt); $('copy').textContent = 'Copied'; }catch(e){ $('copy').textContent = 'Copy failed'; }
-  setTimeout(() => $('copy').textContent = 'Copy transcript', 1500);
+  try{ await navigator.clipboard.writeText(txt); $('copy').textContent = t('copied'); }catch(e){ $('copy').textContent = t('copyFailed'); }
+  setTimeout(() => $('copy').textContent = t('copy'), 1500);
 };
 
 /* ---------- main controls ---------- */
@@ -693,7 +705,7 @@ function setMode(m){ if (S.mode === m) return; S.mode = m; save('mode'); modeUI(
   if (running && ws){ const old = ws; ws = null; try{ old.send(''); setTimeout(() => { try{ old.close() }catch(e){} }, 1500); }catch(e){} closeSeg(); connect(); } }
 $('mTwo').onclick = () => setMode('two'); $('mOne').onclick = () => setMode('one');
 
-speakerIcon(); modeUI(); goUI(); langUI();
+speakerIcon(); modeUI(); goUI(); langUI(); setStatus(t('ready'));
 }
 </script>
 </body>

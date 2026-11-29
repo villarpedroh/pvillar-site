@@ -120,7 +120,16 @@ a{color:var(--acc)}
     <div class="hint">Pick "iPhone Microphone" if it's listed: it hears other people much better than the AirPods mic. Tap Start once to unlock this list.</div>
   </div>
   <div class="field">
-    <label for="voice">English voice</label>
+    <label for="engine">Voice</label>
+    <select id="engine"><option value="soniox">AI voice · natural</option><option value="ios">iPhone voice · free</option></select>
+    <div class="hint">The AI voice uses your Soniox key (about $0.70 per hour of speech it reads). If it fails, the app falls back to the iPhone voice automatically.</div>
+  </div>
+  <div class="field" id="sxField">
+    <label for="sxVoice">AI voice</label>
+    <select id="sxVoice"></select>
+  </div>
+  <div class="field" id="iosField">
+    <label for="voice">iPhone English voice</label>
     <select id="voice"></select>
     <div class="hint">For better voices, download an Enhanced or Premium one in iOS Settings → Accessibility → Spoken Content → Voices → English.</div>
   </div>
@@ -167,7 +176,7 @@ const store = {
 };
 const S = {
   key: store.get('key',''), mic: store.get('mic',''), voice: store.get('voice',''),
-  rate: store.get('rate',1.05), zhSpk: store.get('zhSpk',false), cut: store.get('cut',true), boost: store.get('boost',true),
+  rate: store.get('rate',1.05), zhSpk: store.get('zhSpk',false), cut: store.get('cut',true), boost: store.get('boost',true), engine: store.get('engine','soniox'), sxVoice: store.get('sxVoice','Emma'),
   speak: store.get('speak',true), mode: store.get('mode','two')
 };
 const save = k => store.set(k, S[k]);
@@ -224,7 +233,7 @@ feed.addEventListener('click', e => {
 });
 
 /* ---------- text-to-speech ---------- */
-const tts = (() => {
+const iosTts = (() => {
   const q = []; let busy = false, watchdog = null, voices = [];
   const synth = window.speechSynthesis;
   function load(){ voices = synth ? synth.getVoices() : []; setTimeout(fillVoices, 0); }
@@ -262,8 +271,97 @@ const tts = (() => {
     voices: () => voices
   };
 })();
+/* Soniox AI voice: one websocket, one stream per sentence, played through Web Audio */
+const SX_VOICES = [['Emma','Emma · female'],['Maya','Maya · female'],['Nina','Nina · female'],['Claire','Claire · female'],['Grace','Grace · female'],
+  ['Daniel','Daniel · male'],['Adrian','Adrian · male'],['Noah','Noah · male'],['Jack','Jack · male'],['Owen','Owen · male'],
+  ['Isla','Isla · British female'],['Victoria','Victoria · British female'],['Oliver','Oliver · British male'],['Arthur','Arthur · British male'],
+  ['Ruby','Ruby · Australian female'],['Cooper','Cooper · Australian male']];
+const sxTts = (() => {
+  const TTS_URL = 'wss://tts-rt.soniox.com/tts-websocket';
+  let lastHadSpeed = false, sock = null, open = false, actx = null, nextT = 0, idle = null, curId = null, watchdog = null, noSpeed = false, sources = [];
+  const q = [];
+  let onFail = () => {};
+  function audio(){
+    if (!actx){ actx = new (window.AudioContext || window.webkitAudioContext)(); }
+    if (actx.state === 'suspended') actx.resume().catch(()=>{});
+    return actx;
+  }
+  function connect(){
+    if (sock) return;
+    try { sock = new WebSocket(TTS_URL, ['soniox-api-key', S.key]); } catch(e){ sock = null; failAll('connect'); return; }
+    const me = sock;
+    me.onopen = () => { open = true; pump(); };
+    me.onmessage = e => { let m; try{ m = JSON.parse(e.data) }catch(_){ return } handle(m); };
+    me.onclose = () => { if (sock !== me) return; sock = null; open = false;
+      if (curId){ const it = curItem; curId = null; curItem = null; if (it) onFail(it); } pump(); };
+    me.onerror = () => {};
+  }
+  let curItem = null;
+  function failAll(why){ const items = q.splice(0); if (curItem){ items.unshift(curItem); curItem = null; curId = null; } items.forEach(onFail); }
+  function handle(m){
+    if (m.stream_id && m.stream_id !== curId) return;
+    if (m.error_code || m.error_message){
+      if (lastHadSpeed && !noSpeed && curItem){ noSpeed = true; q.unshift(curItem); }
+      else { showErr('AI voice: ' + (m.error_message || 'error') + ' · using iPhone voice'); if (curItem) onFail(curItem); }
+      curItem = null; curId = null; clearTimeout(watchdog); pump(); return;
+    }
+    if (m.audio) play(m.audio);
+    if (m.terminated){ curItem = null; curId = null; clearTimeout(watchdog); pump(); }
+  }
+  function play(b64){
+    const c = audio();
+    const bin = atob(b64); const n = bin.length >> 1; if (!n) return;
+    const buf = c.createBuffer(1, n, 24000); const ch = buf.getChannelData(0);
+    for (let i = 0; i < n; i++){ let v = bin.charCodeAt(2*i) | (bin.charCodeAt(2*i+1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
+    const src = c.createBufferSource(); src.buffer = buf; src.connect(c.destination);
+    const t = Math.max(c.currentTime + 0.03, nextT); src.start(t); nextT = t + buf.duration;
+    sources.push(src); src.onended = () => { sources = sources.filter(x => x !== src); };
+  }
+  function pump(){
+    clearTimeout(idle);
+    if (curId) return;
+    if (!q.length){ idle = setTimeout(() => { if (sock && !curId && !q.length){ const s0 = sock; sock = null; open = false; try{ s0.close() }catch(e){} } }, 25000); return; }
+    if (!sock){ connect(); return; }
+    if (!open) return;
+    // stay near real time: if lots of audio already queued, drop older sentences
+    if (S.cut) while (q.length > 2) q.shift();
+    const it = q.shift(); curItem = it; curId = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const cfg = { stream_id: curId, model: 'tts-rt-v2', language: it.lang === 'zh' ? 'zh' : 'en', voice: S.sxVoice || 'Emma', audio_format: 'pcm_s16le', sample_rate: 24000 };
+    lastHadSpeed = !noSpeed && Math.abs(S.rate - 1) > 0.01;
+    if (lastHadSpeed) cfg.speed = Math.round(S.rate * 100) / 100;
+    try {
+      sock.send(JSON.stringify(cfg));
+      sock.send(JSON.stringify({ stream_id: curId, text: it.text, text_end: true }));
+    } catch(e){ onFail(it); curItem = null; curId = null; return; }
+    clearTimeout(watchdog);
+    watchdog = setTimeout(() => { if (curItem === it){ try{ sock && sock.send(JSON.stringify({ stream_id: curId, cancel: true })) }catch(e){} onFail(it); curItem = null; curId = null; pump(); } }, 10000);
+  }
+  return {
+    setFallback(fn){ onFail = fn; },
+    say(text, lang, now){
+      if (now) this.stop();
+      q.push({ text, lang }); audio(); pump();
+    },
+    unlock(){ const c = audio(); try{ const b = c.createBuffer(1, 1, 22050); const s1 = c.createBufferSource(); s1.buffer = b; s1.connect(c.destination); s1.start(0); }catch(e){} },
+    stop(){ q.length = 0; if (curId && sock && open){ try{ sock.send(JSON.stringify({ stream_id: curId, cancel: true })) }catch(e){} }
+      curId = null; curItem = null; clearTimeout(watchdog); sources.forEach(x => { try{ x.stop() }catch(e){} }); sources = []; nextT = 0; }
+  };
+})();
+sxTts.setFallback(it => iosTts.say(it.text, it.lang));
+const tts = {
+  say(text, lang, now){ text = (text || '').trim(); if (!text) return; (S.engine === 'soniox' && S.key ? sxTts : iosTts).say(text, lang, now); },
+  unlock(){ iosTts.unlock(); sxTts.unlock(); },
+  stop(){ iosTts.stop(); sxTts.stop(); },
+  voices: () => iosTts.voices()
+};
+function engineUI(){
+  $('engine').value = S.engine;
+  $('sxField').style.display = S.engine === 'soniox' ? '' : 'none';
+  $('iosField').style.display = S.engine === 'ios' ? '' : 'none';
+  $('sxVoice').innerHTML = SX_VOICES.map(([v, l]) => '<option value="' + v + '"' + (v === S.sxVoice ? ' selected' : '') + '>' + l + '</option>').join('');
+}
 function fillVoices(){
-  const sel = $('voice'); const en = tts.voices().filter(v => /^en/i.test(v.lang));
+  const sel = $('voice'); const en = iosTts.voices().filter(v => /^en/i.test(v.lang));
   if (!en.length){ sel.innerHTML = '<option value="">System default</option>'; return; }
   sel.innerHTML = '<option value="">Best available</option>' + en.map(v => '<option value="' + esc(v.voiceURI) + '"' + (v.voiceURI === S.voice ? ' selected' : '') + '>' + esc(v.name + ' (' + v.lang + ')') + '</option>').join('');
 }
@@ -474,12 +572,14 @@ $('showSay').onclick = () => { const s = segs[showIdx]; if (s) tts.say(s.trans.t
 
 /* ---------- settings sheet ---------- */
 function openSheet(){ $('key').value = S.key; $('rate').value = S.rate; $('rateV').textContent = (+S.rate).toFixed(2) + '×';
-  $('zhSpk').checked = S.zhSpk; $('boost').checked = S.boost; $('cut').checked = S.cut; fillVoices(); $('sheet').classList.add('show'); }
+  $('zhSpk').checked = S.zhSpk; $('boost').checked = S.boost; $('cut').checked = S.cut; fillVoices(); engineUI(); $('sheet').classList.add('show'); }
 function closeSheet(){ $('sheet').classList.remove('show'); goUI(); }
 $('cfg').onclick = openSheet; $('close').onclick = closeSheet;
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
 $('key').addEventListener('input', e => { S.key = e.target.value.trim(); save('key'); });
 $('mic').addEventListener('change', e => { S.mic = e.target.value; save('mic'); if (running){ stop(); setTimeout(start, 300); } });
+$('engine').addEventListener('change', e => { S.engine = e.target.value; save('engine'); tts.stop(); engineUI(); });
+$('sxVoice').addEventListener('change', e => { S.sxVoice = e.target.value; save('sxVoice'); tts.say('Hi Pedro. This is ' + S.sxVoice + '.', 'en', true); });
 $('voice').addEventListener('change', e => { S.voice = e.target.value; save('voice'); });
 $('rate').addEventListener('input', e => { S.rate = +e.target.value; save('rate'); $('rateV').textContent = S.rate.toFixed(2) + '×'; });
 $('zhSpk').addEventListener('change', e => { S.zhSpk = e.target.checked; save('zhSpk'); });

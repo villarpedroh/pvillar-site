@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Translate">
-<meta name="theme-color" content="#3a2a22">
+<meta name="theme-color" content="#171717">
 <link rel="preload" href="pixelify.woff2" as="font" type="font/woff2" crossorigin>
 <title>Live Translate</title>
 <link rel="icon" href="data:,">
@@ -16,10 +16,10 @@
 /* VOICE: cozy night-market cabin — warm, calm, legible on a noisy street
    IDEA: a little pixel-game dialogue box: what you hear arrives like game text
    PICTURE: a glowing pixel lantern on the empty screen; the transcript itself while running
-   COLOUR: cocoa wood, candle cream, amber accent, lantern red, honey for Chinese
+   COLOUR: night black, candle cream, amber accent, lantern red, honey for their language
    LAYOUT: top bar, scrolling dialogue boxes, chunky thumb-zone controls */
 @font-face{font-family:"Pixelify Sans";src:url("pixelify.woff2") format("woff2");font-weight:400 700;font-display:swap}
-:root{--bg:#2a1e19;--panel:#3a2a22;--panel2:#46332a;--line:#6b4c3b;--edge:#1b130f;--ink:#f8e9cf;--mute:#d2b796;--dim:#9a7b62;--acc:#f4a24a;--red:#d9573b;--zh:#ffd36b;--px:"Pixelify Sans",ui-monospace,monospace;color-scheme:dark}
+:root{--bg:#0b0b0b;--panel:#171717;--panel2:#242424;--line:#3a3a3a;--edge:#000;--ink:#f8e9cf;--mute:#bdb4a6;--dim:#7d776e;--acc:#f4a24a;--red:#d9573b;--zh:#ffd36b;--px:"Pixelify Sans",ui-monospace,monospace;color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bg);background-image:conic-gradient(from 90deg at 2px 2px,transparent 25%,rgba(255,226,190,.035) 0);background-size:6px 6px;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;overflow:hidden;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
@@ -40,6 +40,7 @@ button.px:active{box-shadow:inset 0 3px 0 rgba(0,0,0,.3);transform:translateY(1p
 @keyframes blink{50%{background:#7d2f22}}
 @media (prefers-reduced-motion:reduce){.dot.on{animation:none}}
 .status{font-size:12px;color:var(--mute);margin-top:4px}
+.status:empty,.top:not(.live) .meter{display:none}
 .meter{height:8px;margin-top:5px;width:100%;max-width:170px;background:var(--edge);padding:2px}
 .meter i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--acc) 0 6px,transparent 6px 8px)}
 .icon{width:46px;height:46px;background:var(--panel2);display:grid;place-items:center;flex:none;color:var(--ink)}
@@ -48,13 +49,13 @@ button.px:active{box-shadow:inset 0 3px 0 rgba(0,0,0,.3);transform:translateY(1p
 #feed{flex:1;overflow-y:auto;padding:14px 14px 24px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .empty{color:var(--mute);max-width:30em;margin:5vh auto 0;text-align:center}
 .empty .art{width:104px;height:auto;margin:0 auto 14px;filter:drop-shadow(0 0 18px rgba(244,162,74,.35))}
-.empty h1{font-family:var(--px);font-weight:600;font-size:31px;line-height:1.1;color:var(--acc);margin:0 0 12px;text-wrap:balance}
+.empty h1{font-family:var(--px);font-weight:600;font-size:38px;line-height:1.1;color:var(--acc);margin:0 0 12px;text-wrap:balance}
 .empty p{margin:0 0 10px}
 .empty b{color:var(--ink)}
 .seg{background:var(--panel);padding:12px 14px 14px;margin-bottom:12px}
 .seg .o{color:var(--mute);font-size:15px;margin-bottom:6px}
 .seg .t{font-family:var(--px),"PingFang SC",sans-serif;font-size:25px;line-height:1.3;color:var(--acc)}
-.seg.them{background:#3d2e1d}
+.seg.them{background:#241e13}
 .seg.them .t{font-family:"PingFang SC",-apple-system,sans-serif;color:var(--zh);font-size:27px;font-weight:600}
 .nf{color:var(--dim)}
 .seg .acts{display:flex;gap:8px;margin-top:10px}
@@ -106,7 +107,7 @@ a{color:var(--acc)}
 </head>
 <body>
 <div class="top">
-  <div class="title"><span class="dot" id="dot"></span><div style="flex:1;min-width:0"><span class="name" data-t="title">Translate</span><span class="status" id="status">· ready</span><div class="meter" aria-hidden="true"><i id="lvl"></i></div></div></div>
+  <div class="title"><span class="dot" id="dot"></span><div style="flex:1;min-width:0"><span class="name" data-t="title">Translate</span><span class="status" id="status"></span><div class="meter" aria-hidden="true"><i id="lvl"></i></div></div></div>
   <label class="lang"><span id="theirLbl"></span><select id="theirQ" data-ta="ariaTheir" aria-label="Their language"></select></label>
   <button class="icon px" id="spk" data-ta="ariaSpk" aria-label="Read translations aloud"></button>
   <button class="icon px" id="cfg" data-ta="settings" aria-label="Settings" data-pi="gear"></button>
@@ -115,7 +116,7 @@ a{color:var(--acc)}
 <div id="feed">
   <div class="empty" id="empty">
     <div class="art" id="art" aria-hidden="true"></div>
-    <h1 data-th="h1">Any language in the air,<br>yours in your ears.</h1>
+    <h1 data-th="h1">Just smile<br>and wave.</h1>
     <p data-th="p1">Tap <b>Start</b>, then hold your phone toward whoever's speaking. Each finished sentence gets read into your earbuds. Pick their language at the top, or leave it on Auto.</p>
     <p data-th="p2"><b>Two-way</b> also turns what you say into their language, to show or play for them. <b>Listen</b> translates everything into your language.</p>
     <p id="needKey" data-t="needKey" style="display:none;color:var(--zh)">First, add your Soniox API key in Settings.</p>
@@ -273,7 +274,7 @@ $('art').innerHTML = pixelSvg(LANTERN, { b:'#7a5238', r:'#d9573b', d:'#a43a28', 
 
 /* ---------- UI helpers ---------- */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function setStatus(txt, state){ $('status').textContent = '· ' + txt; $('dot').className = 'dot' + (state ? ' ' + state : ''); }
+function setStatus(txt, state){ $('status').textContent = txt || ''; $('dot').className = 'dot' + (state ? ' ' + state : ''); document.querySelector('.top').classList.toggle('live', !!state); }
 function showErr(msg){ const e = $('err'); e.textContent = msg; e.classList.toggle('show', !!msg); }
 function speakerIcon(){
   $('spk').innerHTML = pi(S.speak ? 'spk' : 'mute');
@@ -627,7 +628,7 @@ async function start(){
   tts.unlock();
   running = true; goUI(); showErr('');
   try { await startAudio(); }
-  catch(e){ running = false; goUI(); setStatus(t('ready')); stopAudio();
+  catch(e){ running = false; goUI(); setStatus(''); stopAudio();
     showErr(e.name === 'NotAllowedError' ? t('errMicBlocked') : t('errMic', { m: e.message })); return; }
   connect();
   try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch(e){}
@@ -644,7 +645,7 @@ function stop(){
   }
   ws = null;
   closeSeg(); queueRender();
-  setStatus(t('stopped'));
+  setStatus('');
   try{ wakeLock && wakeLock.release(); }catch(e){} wakeLock = null;
 }
 document.addEventListener('visibilitychange', async () => {
@@ -705,7 +706,7 @@ function setMode(m){ if (S.mode === m) return; S.mode = m; save('mode'); modeUI(
   if (running && ws){ const old = ws; ws = null; try{ old.send(''); setTimeout(() => { try{ old.close() }catch(e){} }, 1500); }catch(e){} closeSeg(); connect(); } }
 $('mTwo').onclick = () => setMode('two'); $('mOne').onclick = () => setMode('one');
 
-speakerIcon(); modeUI(); goUI(); langUI(); setStatus(t('ready'));
+speakerIcon(); modeUI(); goUI(); langUI(); setStatus('');
 }
 </script>
 </body>

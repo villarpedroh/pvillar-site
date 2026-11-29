@@ -72,6 +72,8 @@ button.px:active{box-shadow:inset 0 3px 0 rgba(0,0,0,.3);transform:translateY(1p
 .typer button{width:52px;height:48px;flex:none;background:var(--acc);color:var(--edge);display:grid;place-items:center}
 .typer button svg{width:22px;height:22px}
 .typer button[disabled]{opacity:.5}
+.spk{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;margin-bottom:8px;background:var(--panel2);border:2px solid var(--edge);font-family:var(--px);font-size:14px;color:var(--ink)}
+.spk i{width:10px;height:10px;display:block;box-shadow:0 0 0 2px var(--edge)}
 .seg .tag{font-family:var(--px);font-size:13px;color:var(--dim);margin-bottom:4px}
 .bar{background:var(--panel);padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
 .seg-ctl{display:flex;background:var(--edge);padding:3px;gap:3px;flex:1;max-width:250px}
@@ -140,9 +142,16 @@ a{color:var(--acc)}
   .for-them.has .ft-empty{display:none}
   .for-them:not(.has) .btns{visibility:hidden}
 }
+#splash{position:fixed;inset:0;z-index:100;background:#0b0b0b;display:grid;place-items:center;transition:opacity .4s ease}
+#splash svg{width:min(46vw,46vh,240px);height:auto;animation:pop .5s steps(5) both}
+#splash.out{opacity:0;pointer-events:none}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#splash svg{animation:none}#splash{transition:none}}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><svg viewBox="0 0 30 30" shape-rendering="crispEdges" fill="#f4a24a"><rect x="0" y="0" width="5" height="1"/><rect x="9" y="0" width="4" height="1"/><rect x="16" y="0" width="5" height="1"/><rect x="25" y="0" width="4" height="1"/><rect x="0" y="1" width="6" height="1"/><rect x="8" y="1" width="6" height="1"/><rect x="16" y="1" width="6" height="1"/><rect x="24" y="1" width="6" height="1"/><rect x="0" y="2" width="2" height="1"/><rect x="4" y="2" width="2" height="1"/><rect x="8" y="2" width="2" height="1"/><rect x="12" y="2" width="2" height="1"/><rect x="16" y="2" width="2" height="1"/><rect x="20" y="2" width="2" height="1"/><rect x="24" y="2" width="2" height="1"/><rect x="28" y="2" width="2" height="1"/><rect x="0" y="3" width="2" height="1"/><rect x="4" y="3" width="2" height="1"/><rect x="8" y="3" width="2" height="1"/><rect x="12" y="3" width="2" height="1"/><rect x="16" y="3" width="2" height="1"/><rect x="20" y="3" width="2" height="1"/><rect x="24" y="3" width="2" height="1"/><rect x="28" y="3" width="2" height="1"/><rect x="0" y="4" width="2" height="1"/><rect x="4" y="4" width="2" height="1"/><rect x="8" y="4" width="2" height="1"/><rect x="12" y="4" width="2" height="1"/><rect x="16" y="4" width="2" height="1"/><rect x="20" y="4" width="2" height="1"/><rect x="24" y="4" width="2" height="1"/><rect x="28" y="4" width="2" height="1"/><rect x="0" y="5" width="2" height="1"/><rect x="4" y="5" width="2" height="1"/><rect x="8" y="5" width="2" height="1"/><rect x="12" y="5" width="2" height="1"/><rect x="16" y="5" width="2" height="1"/><rect x="20" y="5" width="2" height="1"/><rect x="24" y="5" width="2" height="1"/><rect x="28" y="5" width="2" height="1"/><rect x="0" y="6" width="2" height="1"/><rect x="4" y="6" width="2" height="1"/><rect x="8" y="6" width="2" height="1"/><rect x="12" y="6" width="2" height="1"/><rect x="16" y="6" width="2" height="1"/><rect x="20" y="6" width="2" height="1"/><rect x="24" y="6" width="2" height="1"/><rect x="28" y="6" width="2" height="1"/><rect x="0" y="7" width="2" height="1"/><rect x="4" y="7" width="2" height="1"/><rect x="8" y="7" width="2" height="1"/><rect x="12" y="7" width="2" height="1"/><rect x="16" y="7" width="2" height="1"/><rect x="20" y="7" width="2" height="1"/><rect x="24" y="7" width="2" height="1"/><rect x="28" y="7" width="2" height="1"/><rect x="0" y="8" width="2" height="1"/><rect x="4" y="8" width="2" height="1"/><rect x="8" y="8" width="2" height="1"/><rect x="12" y="8" width="2" height="1"/><rect x="16" y="8" width="2" height="1"/><rect x="20" y="8" width="2" height="1"/><rect x="24" y="8" width="2" height="1"/><rect x="28" y="8" width="2" height="1"/><rect x="0" y="9" width="2" height="1"/><rect x="4" y="9" width="2" height="1"/><rect x="8" y="9" width="2" height="1"/><rect x="12" y="9" width="2" height="1"/><rect x="16" y="9" width="2" height="1"/><rect x="20" y="9" width="2" height="1"/><rect x="24" y="9" width="2" height="1"/><rect x="28" y="9" width="2" height="1"/><rect x="0" y="10" width="2" height="1"/><rect x="4" y="10" width="2" height="1"/><rect x="8" y="10" width="2" height="1"/><rect x="12" y="10" width="2" height="1"/><rect x="16" y="10" width="2" height="1"/><rect x="20" y="10" width="2" height="1"/><rect x="24" y="10" width="2" height="1"/><rect x="28" y="10" width="2" height="1"/><rect x="0" y="11" width="2" height="1"/><rect x="4" y="11" width="2" height="1"/><rect x="8" y="11" width="2" height="1"/><rect x="12" y="11" width="2" height="1"/><rect x="16" y="11" width="2" height="1"/><rect x="20" y="11" width="2" height="1"/><rect x="24" y="11" width="2" height="1"/><rect x="28" y="11" width="2" height="1"/><rect x="0" y="12" width="6" height="1"/><rect x="8" y="12" width="2" height="1"/><rect x="12" y="12" width="2" height="1"/><rect x="16" y="12" width="6" height="1"/><rect x="24" y="12" width="2" height="1"/><rect x="28" y="12" width="2" height="1"/><rect x="0" y="13" width="5" height="1"/><rect x="8" y="13" width="2" height="1"/><rect x="12" y="13" width="2" height="1"/><rect x="16" y="13" width="5" height="1"/><rect x="24" y="13" width="2" height="1"/><rect x="28" y="13" width="2" height="1"/><rect x="0" y="14" width="2" height="1"/><rect x="8" y="14" width="6" height="1"/><rect x="16" y="14" width="2" height="1"/><rect x="24" y="14" width="2" height="1"/><rect x="28" y="14" width="2" height="1"/><rect x="0" y="15" width="2" height="1"/><rect x="8" y="15" width="6" height="1"/><rect x="16" y="15" width="2" height="1"/><rect x="24" y="15" width="2" height="1"/><rect x="28" y="15" width="2" height="1"/><rect x="0" y="16" width="2" height="1"/><rect x="8" y="16" width="2" height="1"/><rect x="12" y="16" width="2" height="1"/><rect x="16" y="16" width="2" height="1"/><rect x="24" y="16" width="2" height="1"/><rect x="28" y="16" width="2" height="1"/><rect x="0" y="17" width="2" height="1"/><rect x="8" y="17" width="2" height="1"/><rect x="12" y="17" width="2" height="1"/><rect x="16" y="17" width="2" height="1"/><rect x="24" y="17" width="2" height="1"/><rect x="28" y="17" width="2" height="1"/><rect x="0" y="18" width="2" height="1"/><rect x="8" y="18" width="2" height="1"/><rect x="12" y="18" width="2" height="1"/><rect x="16" y="18" width="2" height="1"/><rect x="24" y="18" width="2" height="1"/><rect x="28" y="18" width="2" height="1"/><rect x="0" y="19" width="2" height="1"/><rect x="8" y="19" width="2" height="1"/><rect x="12" y="19" width="2" height="1"/><rect x="16" y="19" width="2" height="1"/><rect x="24" y="19" width="2" height="1"/><rect x="28" y="19" width="2" height="1"/><rect x="0" y="20" width="2" height="1"/><rect x="8" y="20" width="2" height="1"/><rect x="12" y="20" width="2" height="1"/><rect x="16" y="20" width="2" height="1"/><rect x="24" y="20" width="2" height="1"/><rect x="28" y="20" width="2" height="1"/><rect x="0" y="21" width="2" height="1"/><rect x="8" y="21" width="2" height="1"/><rect x="12" y="21" width="2" height="1"/><rect x="16" y="21" width="2" height="1"/><rect x="24" y="21" width="2" height="1"/><rect x="28" y="21" width="2" height="1"/><rect x="0" y="22" width="2" height="1"/><rect x="8" y="22" width="2" height="1"/><rect x="12" y="22" width="2" height="1"/><rect x="16" y="22" width="2" height="1"/><rect x="24" y="22" width="2" height="1"/><rect x="28" y="22" width="2" height="1"/><rect x="0" y="23" width="2" height="1"/><rect x="8" y="23" width="2" height="1"/><rect x="12" y="23" width="2" height="1"/><rect x="16" y="23" width="2" height="1"/><rect x="24" y="23" width="2" height="1"/><rect x="28" y="23" width="2" height="1"/><rect x="0" y="24" width="2" height="1"/><rect x="8" y="24" width="2" height="1"/><rect x="12" y="24" width="2" height="1"/><rect x="16" y="24" width="2" height="1"/><rect x="24" y="24" width="2" height="1"/><rect x="28" y="24" width="2" height="1"/><rect x="0" y="25" width="2" height="1"/><rect x="8" y="25" width="2" height="1"/><rect x="12" y="25" width="2" height="1"/><rect x="16" y="25" width="2" height="1"/><rect x="24" y="25" width="2" height="1"/><rect x="28" y="25" width="2" height="1"/><rect x="0" y="26" width="2" height="1"/><rect x="8" y="26" width="2" height="1"/><rect x="12" y="26" width="2" height="1"/><rect x="16" y="26" width="2" height="1"/><rect x="24" y="26" width="2" height="1"/><rect x="28" y="26" width="2" height="1"/><rect x="0" y="27" width="2" height="1"/><rect x="8" y="27" width="2" height="1"/><rect x="12" y="27" width="2" height="1"/><rect x="16" y="27" width="2" height="1"/><rect x="24" y="27" width="2" height="1"/><rect x="28" y="27" width="2" height="1"/><rect x="0" y="28" width="2" height="1"/><rect x="8" y="28" width="2" height="1"/><rect x="12" y="28" width="2" height="1"/><rect x="16" y="28" width="2" height="1"/><rect x="24" y="28" width="6" height="1"/><rect x="0" y="29" width="2" height="1"/><rect x="8" y="29" width="2" height="1"/><rect x="12" y="29" width="2" height="1"/><rect x="16" y="29" width="2" height="1"/><rect x="25" y="29" width="4" height="1"/></svg></div>
+<script>(function(){var t0=Date.now();function hide(){var el=document.getElementById('splash');if(!el)return;setTimeout(function(){el.classList.add('out');setTimeout(function(){el.remove()},450)},Math.max(0,700-(Date.now()-t0)))}if(document.readyState==='complete')hide();else window.addEventListener('load',hide);setTimeout(hide,4000)})();</script>
 <div class="top">
   <div class="title"><span class="dot" id="dot"></span><div style="flex:1;min-width:0"><span class="name" id="logo" role="img" aria-label="Papo"></span><span class="status" id="status"></span><div class="meter" aria-hidden="true"><i id="lvl"></i></div></div></div>
   <label class="lang"><span id="theirLbl"></span><select id="theirQ" data-ta="ariaTheir" aria-label="Their language"></select></label>
@@ -226,6 +235,10 @@ a{color:var(--acc)}
     <div class="hint" data-t="boostHint">Turns off the phone's "voice isolation" (which is tuned to your own voice) and amplifies the mic. Leave on unless it picks up too much noise.</div>
   </div>
   <div class="field">
+    <div class="row"><label for="multi" style="margin:0;color:var(--ink)" data-t="multiVoice">A different voice for each speaker</label><input type="checkbox" id="multi"></div>
+    <div class="hint" data-t="multiHint">Matches a male or female AI voice to each person. Tap a speaker’s tag on a caption to switch their voice.</div>
+  </div>
+  <div class="field">
     <div class="row"><label for="cut" style="margin:0;color:var(--ink)" data-t="cut">Skip ahead when behind</label><input type="checkbox" id="cut"></div>
     <div class="hint" data-t="cutHint">If several sentences pile up, drop the oldest so the voice stays near real time.</div>
   </div>
@@ -242,7 +255,7 @@ a{color:var(--acc)}
   <div class="btns"><button class="btn px" id="showSay" data-t="speak">Speak</button><button class="btn px" id="showX" data-t="close">Close</button></div>
 </div>
 
-<script src="i18n.js?v=202611300659"></script>
+<script src="i18n.js?v=202611300706"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -288,7 +301,7 @@ const store = {
 };
 const S = {
   key: store.get('key',''), mic: store.get('mic',''), voice: store.get('voice',''),
-  rate: store.get('rate',1.05), zhSpk: store.get('zhSpk',false), cut: store.get('cut',true), boost: store.get('boost',true), engine: store.get('engine','soniox'), sxVoice: store.get('sxVoice','Emma'),
+  rate: store.get('rate',1.05), zhSpk: store.get('zhSpk',false), cut: store.get('cut',true), multi: store.get('multi',true), boost: store.get('boost',true), engine: store.get('engine','soniox'), sxVoice: store.get('sxVoice','Emma'),
   speak: store.get('speak',true), mode: store.get('mode','two'), their: store.get('their','zh'), mine: store.get('mine','en')
 };
 const save = k => store.set(k, S[k]);
@@ -360,7 +373,7 @@ function render(){
     const zh = !!s.tLang && s.tLang !== S.mine;
     const acts = zh && s.trans.trim() ? '<div class="acts"><button class="chip px acc" data-show="'+i+'">' + pi('eye') + esc(t('show')) + '</button><button class="chip px" data-say="'+i+'">' + pi('spk') + esc(t('speak')) + '</button></div>'
                : (s.trans.trim() ? '<div class="acts" style="display:none"></div>' : '');
-    return '<div class="seg px' + (zh ? ' them' : '') + '"' + (zh ? ' lang="' + esc(s.tLang) + '"' : '') + '>' + (s.typed ? '<div class="tag">' + esc(t('typedTag')) + '</div>' : '') + (o ? '<div class="o">' + o + '</div>' : '') + (tx ? '<div class="t">' + tx + '</div>' : '') + acts + '</div>';
+    return '<div class="seg px' + (zh ? ' them' : '') + '"' + (zh ? ' lang="' + esc(s.tLang) + '"' : '') + '>' + (s.typed ? '<div class="tag">' + esc(t('typedTag')) + '</div>' : '') + (s.spk && spkSeen.length > 1 ? spkTag(s.spk) : '') + (o ? '<div class="o">' + o + '</div>' : '') + (tx ? '<div class="t">' + tx + '</div>' : '') + acts + '</div>';
   }).join('');
   if (stick) feed.scrollTop = feed.scrollHeight;
   updateForThem();
@@ -368,6 +381,7 @@ function render(){
 feed.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.show !== undefined) openShow(+b.dataset.show);
+  if (b.dataset.spk !== undefined) flipVoice(b.dataset.spk);
   if (b.dataset.say !== undefined){ const s = segs[+b.dataset.say]; if (s) tts.say(s.trans.trim(), s.tLang, true); }
 });
 
@@ -468,7 +482,7 @@ const sxTts = (() => {
     // stay near real time: if lots of audio already queued, drop older sentences
     if (S.cut) while (q.length > 2) q.shift();
     const it = q.shift(); curItem = it; curId = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    const cfg = { stream_id: curId, model: 'tts-rt-v2', language: it.lang || 'en', voice: S.sxVoice || 'Emma', audio_format: 'pcm_s16le', sample_rate: 24000 };
+    const cfg = { stream_id: curId, model: 'tts-rt-v2', language: it.lang || 'en', voice: it.voice || S.sxVoice || 'Emma', audio_format: 'pcm_s16le', sample_rate: 24000 };
     lastHadSpeed = !noSpeed && Math.abs(S.rate - 1) > 0.01;
     if (lastHadSpeed) cfg.speed = Math.round(S.rate * 100) / 100;
     try {
@@ -480,9 +494,9 @@ const sxTts = (() => {
   }
   return {
     setFallback(fn){ onFail = fn; },
-    say(text, lang, now){
+    say(text, lang, now, voice){
       if (now) this.stop();
-      q.push({ text, lang }); audio(); pump();
+      q.push({ text, lang, voice }); audio(); pump();
     },
     unlock(){ const c = audio(); try{ const b = c.createBuffer(1, 1, 22050); const s1 = c.createBufferSource(); s1.buffer = b; s1.connect(c.destination); s1.start(0); }catch(e){} },
     stop(){ q.length = 0; if (curId && sock && open){ try{ sock.send(JSON.stringify({ stream_id: curId, cancel: true })) }catch(e){} }
@@ -565,7 +579,7 @@ $('typer').addEventListener('submit', async e => {
   try { await typeTranslate(text); } finally { $('typeGo').disabled = false; }
 });
 const tts = {
-  say(text, lang, now){ text = (text || '').trim(); if (!text) return; (S.engine === 'soniox' && S.key ? sxTts : iosTts).say(text, lang, now); },
+  say(text, lang, now, voice){ text = (text || '').trim(); if (!text) return; (S.engine === 'soniox' && S.key ? sxTts : iosTts).say(text, lang, now, voice); },
   unlock(){ iosTts.unlock(); sxTts.unlock(); },
   stop(){ iosTts.stop(); sxTts.stop(); },
   voices: () => iosTts.voices()
@@ -583,13 +597,73 @@ function fillVoices(){
 }
 
 /* speak finished pieces of a segment's translation */
+/* ---------- speakers: a voice per person, matched to how high or low they sound ---------- */
+const VOICES = { f: ['Emma','Maya','Nina','Claire','Grace','Isla','Ruby'], m: ['Daniel','Adrian','Noah','Jack','Owen','Oliver','Cooper'] };
+const SPK_COL = ['#f4a24a','#7fc8a9','#e889b5','#8fb3ff','#ffd36b','#c7a6ff'];
+let sentSamples = 0; const pitchLog = []; const spkPitch = {}; const spkInfo = {}; let spkSeen = [];
+let pBuf = new Float32Array(0);
+function trackPitch(int16){
+  // simple autocorrelation pitch detector on the 16 kHz stream, ~64 ms frames
+  const f = new Float32Array(int16.length); for (let i = 0; i < f.length; i++) f[i] = int16[i] / 32768;
+  const j = new Float32Array(pBuf.length + f.length); j.set(pBuf); j.set(f, pBuf.length);
+  const N = 1024, HOP = 512; let pos = 0; const base0 = sentSamples - pBuf.length;
+  for (; pos + N <= j.length; pos += HOP){
+    let e = 0; for (let i = pos; i < pos + N; i++) e += j[i] * j[i];
+    if (Math.sqrt(e / N) < 0.02) continue;
+    let best = 0, bestLag = 0;
+    for (let lag = 40; lag <= 214; lag++){ let c = 0; for (let i = pos; i < pos + N - lag; i++) c += j[i] * j[i + lag]; c /= e; if (c > best){ best = c; bestLag = lag; } }
+    if (best > 0.45 && bestLag) pitchLog.push({ ms: (base0 + pos + N / 2) / 16, f0: 16000 / bestLag });
+  }
+  pBuf = j.slice(pos); if (pitchLog.length > 3000) pitchLog.splice(0, pitchLog.length - 3000);
+}
+function notePitch(spk, a, b){
+  if (a == null || b == null) return;
+  const arr = spkPitch[spk] || (spkPitch[spk] = []);
+  for (const p of pitchLog) if (p.ms >= a && p.ms <= b) arr.push(p.f0);
+  if (arr.length > 400) arr.splice(0, arr.length - 400);
+}
+function genderOf(spk){
+  const info = spkInfo[spk] || (spkInfo[spk] = {});
+  if (info.manual) return info.g;
+  const arr = (spkPitch[spk] || []).slice().sort((x, y) => x - y);
+  if (arr.length < 6) return info.g || null;
+  const med = arr[arr.length >> 1];
+  info.g = med < 165 ? 'm' : 'f';
+  return info.g;
+}
+function voiceFor(spk){
+  if (!S.multi || !spk || S.engine !== 'soniox') return undefined;
+  const info = spkInfo[spk] || (spkInfo[spk] = {});
+  const g = genderOf(spk);
+  if (!g){                                       // can't tell yet: still give them a voice nobody else has
+    if (info.voice) return info.voice;
+    const used = Object.values(spkInfo).map(x => x.voice);
+    const mix = VOICES.f.flatMap((v, i) => [v, VOICES.m[i]]).filter(Boolean);
+    info.voice = mix.find(v => !used.includes(v)); return info.voice;
+  }
+  if (info.voice && VOICES[g].includes(info.voice)) return info.voice;
+  const used = Object.values(spkInfo).map(x => x.voice);
+  info.voice = VOICES[g].find(v => !used.includes(v)) || VOICES[g][Object.keys(spkInfo).indexOf(spk) % VOICES[g].length];
+  return info.voice;
+}
+function flipVoice(spk){
+  const info = spkInfo[spk] || (spkInfo[spk] = {});
+  info.manual = true; info.g = (genderOf(spk) || 'f') === 'f' ? 'm' : 'f'; info.voice = null;
+  const v = voiceFor(spk); queueRender();
+  if (v) tts.say(TEST[S.mine] ? TEST[S.mine].split('.')[0] + '.' : 'Hi.', S.mine, true, v);
+}
+function spkTag(spk){
+  const n = spkSeen.indexOf(spk) + 1; const col = SPK_COL[(n - 1) % SPK_COL.length];
+  const v = S.multi && S.engine === 'soniox' ? (spkInfo[spk] && spkInfo[spk].voice) : null;
+  return '<button class="spk" data-spk="' + esc(spk) + '" aria-label="' + esc(t('speaker', { n })) + '"><i style="background:' + col + '"></i>' + esc(t('speaker', { n })) + (v ? ' · ' + esc(v) : '') + '</button><br>';
+}
 function speakFrom(s, force){
   if (s.tLang === S.mine){ if (!S.speak) return; }
   else if (!S.zhSpk) return;
   const txt = s.trans; let end = -1;
   if (force) end = txt.length;
   else { const re = /[.!?。！？…]["'”’)\]]*/g; let m; while ((m = re.exec(txt))) if (m.index + m[0].length > s.spokenTo) end = m.index + m[0].length; }
-  if (end > s.spokenTo){ const piece = txt.slice(s.spokenTo, end).trim(); s.spokenTo = end; if (/[\p{L}\p{N}]/u.test(piece)) tts.say(piece, s.tLang); }
+  if (end > s.spokenTo){ const piece = txt.slice(s.spokenTo, end).trim(); s.spokenTo = end; if (/[\p{L}\p{N}]/u.test(piece)) tts.say(piece, s.tLang, false, voiceFor(s.spk)); }
 }
 
 /* ---------- token handling ---------- */
@@ -614,7 +688,10 @@ function onTokens(tokens){
       s.trans += txt; sawTrans = true;
       speakFrom(s, false);
     } else {
-      if (s.trans.trim() || s.done) { newSeg(); s = cur(); }
+      const spk = t.speaker != null && t.speaker !== '' && t.speaker !== '0' ? String(t.speaker) : null;
+      if (s.trans.trim() || s.done || (spk && s.spk && spk !== s.spk && s.orig.trim())) { newSeg(); s = cur(); }
+      if (spk && !s.spk) s.spk = spk;
+      if (spk){ if (!spkSeen.includes(spk)) spkSeen.push(spk); notePitch(spk, t.start_ms, t.end_ms); }
       s.orig += txt; if (t.language) s.oLang = base(t.language);
     }
   }
@@ -657,7 +734,8 @@ function downsampleAndSend(f32){
   }
   const used = carry + outLen * ratio; const usedInt = Math.floor(used);
   carry = used - usedInt; pend = joined.slice(usedInt);
-  try{ ws.send(out.buffer); }catch(e){}
+  trackPitch(out);
+  try{ ws.send(out.buffer); sentSamples += outLen; }catch(e){}
 }
 async function startAudio(){
   ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -707,7 +785,7 @@ async function listMics(){
 /* ---------- Soniox connection ---------- */
 function config(){
   const c = { model: MODEL, audio_format: 'pcm_s16le', sample_rate: 16000, num_channels: 1,
-    enable_language_identification: true, enable_endpoint_detection: true };
+    enable_language_identification: true, enable_endpoint_detection: true, enable_speaker_diarization: true };
   if (S.their !== 'auto') c.language_hints = [S.their, S.mine];
   c.translation = (S.mode === 'two' && S.their !== 'auto' && S.their !== S.mine)
     ? { type: 'two_way', language_a: S.their, language_b: S.mine }
@@ -726,6 +804,7 @@ function connect(){
   catch(e){ showErr(t('errConnect', { m: e.message })); stop(); return; }
   ws = sock;
   sock.onopen = () => {
+    sentSamples = 0; pitchLog.length = 0;
     sock.send(JSON.stringify(config()));
     showErr(''); const tr = stream && stream.getAudioTracks()[0];
     setStatus(t('listening') + ' · ' + pairLabel(), 'on');
@@ -798,7 +877,7 @@ $('showSay').onclick = () => { const s = segs[showIdx]; if (s) tts.say(s.trans.t
 
 /* ---------- settings sheet ---------- */
 function openSheet(){ $('key').value = S.key; $('rate').value = S.rate; $('rateV').textContent = (+S.rate).toFixed(2) + '×';
-  $('zhSpk').checked = S.zhSpk; $('boost').checked = S.boost; $('cut').checked = S.cut; fillVoices(); engineUI(); $('sheet').classList.add('show'); }
+  $('zhSpk').checked = S.zhSpk; $('multi').checked = S.multi; $('boost').checked = S.boost; $('cut').checked = S.cut; fillVoices(); engineUI(); $('sheet').classList.add('show'); }
 function closeSheet(){ $('sheet').classList.remove('show'); goUI(); }
 $('cfg').onclick = openSheet; $('close').onclick = closeSheet;
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
@@ -810,6 +889,7 @@ $('voice').addEventListener('change', e => { S.voice = e.target.value; save('voi
 $('rate').addEventListener('input', e => { S.rate = +e.target.value; save('rate'); $('rateV').textContent = S.rate.toFixed(2) + '×'; });
 $('zhSpk').addEventListener('change', e => { S.zhSpk = e.target.checked; save('zhSpk'); });
 $('boost').addEventListener('change', e => { S.boost = e.target.checked; save('boost'); if (running){ stop(); setTimeout(start, 300); } });
+$('multi').addEventListener('change', e => { S.multi = e.target.checked; save('multi'); queueRender(); });
 $('cut').addEventListener('change', e => { S.cut = e.target.checked; save('cut'); });
 const TEST = {en:'Hi Pedro. This is how your translations will sound.', pt:'Oi Pedro. É assim que as suas traduções vão soar.', es:'Hola Pedro. Así sonarán tus traducciones.', zh:'你好，Pedro。这就是你的翻译听起来的样子。', ja:'こんにちは、Pedro。翻訳はこんなふうに聞こえます。', ko:'안녕하세요, Pedro. 번역은 이렇게 들립니다.', fr:'Salut Pedro. Voici comment tes traductions vont sonner.', de:'Hallo Pedro. So werden deine Übersetzungen klingen.', it:'Ciao Pedro. Ecco come suoneranno le tue traduzioni.'};
 $('test').onclick = () => tts.say(TEST[S.mine] || TEST.en, S.mine, true);

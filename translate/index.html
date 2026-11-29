@@ -17,7 +17,7 @@
 <style>
 /* VOICE: cozy night-market cabin — warm, calm, legible on a noisy street
    IDEA: a little pixel-game dialogue box: what you hear arrives like game text
-   PICTURE: a glowing pixel lantern on the empty screen; the transcript itself while running
+   PICTURE: the big pixel headline on the empty screen; the transcript itself while running
    COLOUR: night black, candle cream, amber accent, lantern red, honey for their language
    LAYOUT: top bar, scrolling dialogue boxes, chunky thumb-zone controls */
 @font-face{font-family:"Pixelify Sans";src:url("pixelify.woff2") format("woff2");font-weight:400 700;font-display:swap}
@@ -49,8 +49,7 @@ button.px:active{box-shadow:inset 0 3px 0 rgba(0,0,0,.3);transform:translateY(1p
 .icon svg{width:24px;height:24px}
 .icon.off{color:var(--dim)}
 #feed{flex:1;overflow-y:auto;padding:14px 14px 24px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-.empty{color:var(--mute);max-width:30em;margin:5vh auto 0;text-align:center}
-.empty .art{width:104px;height:auto;margin:0 auto 14px;filter:drop-shadow(0 0 18px rgba(244,162,74,.35))}
+.empty{color:var(--mute);max-width:30em;margin:10vh auto 0;text-align:center}
 .empty h1{font-family:var(--px);font-weight:600;font-size:38px;line-height:1.1;color:var(--acc);margin:0 0 12px;text-wrap:balance}
 .empty p{margin:0 0 10px}
 .empty b{color:var(--ink)}
@@ -124,7 +123,6 @@ a{color:var(--acc)}
 <div class="err" id="err"></div>
 <div id="feed">
   <div class="empty" id="empty">
-    <div class="art" id="art" aria-hidden="true"></div>
     <h1 data-th="h1">Just smile<br>and wave.</h1>
     <p data-th="p1">Tap <b>Start</b>, then hold your phone toward whoever's speaking. Each finished sentence gets read into your earbuds. Pick their language at the top, or leave it on Auto.</p>
     <p data-th="p2"><b>Two-way</b> also turns what you say into their language, to show or play for them. <b>Listen</b> translates everything into your language.</p>
@@ -282,9 +280,7 @@ function pixelSvg(rows, colors){
   return '<svg class="pi" viewBox="0 0 ' + w + ' ' + h + '"' + (colors ? '' : ' fill="currentColor"') + ' aria-hidden="true">' + out + '</svg>';
 }
 const pi = n => pixelSvg(PI[n]);
-const LANTERN = ['.......bb.......','.....bbbbbb.....','....rrrrrrrr....','...rhrdrrdrrr...','..rhrdrryrdrrr..','..rhrdryyydrrr..','.rrhdryyyyydrrr.','.rrhdryyyyydrrr.','.rrhdryyyyydrrr.','..rrdryyyydrrr..','..rrrdrryrdrrr..','...rrdrrrrdrr...','....rrrrrrrr....','.....bbbbbb.....','.......oo.......','......o..o......','.......oo.......','......oooo......','......o.oo......','.......o.o......'];
 document.querySelectorAll('[data-pi]').forEach(el => { el.innerHTML = pi(el.dataset.pi); });
-$('art').innerHTML = pixelSvg(LANTERN, { b:'#7a5238', r:'#d9573b', d:'#a43a28', h:'#f08466', y:'#ffd36b', o:'#f4a24a' });
 
 /* ---------- UI helpers ---------- */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

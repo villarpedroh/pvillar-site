@@ -303,7 +303,7 @@ const save = k => store.set(k, S[k]);
 
 /* ---------- state ---------- */
 let running = false, ws = null, ctx = null, stream = null, node = null, src = null, wakeLock = null;
-let reconnectTimer = null, idleTimer = null, gotFinished = null;
+let reconnectTimer = null, idleTimer = null, gotFinished = null, retryDelay = 400, lastServerAt = 0, lastAudioAt = 0, healthTimer = null, restarting = false;
 let segs = [];            // {orig, trans, tLang, spokenTo, done}
 let nfOrig = '', nfTrans = '';
 let renderQueued = false, stick = true;
@@ -415,7 +415,7 @@ const iosTts = (() => {
       text = (text || '').trim(); if (!text || !synth) return;
       if (now){ q.length = 0; try{ synth.cancel() }catch(e){} busy = false; }
       q.push({text, lang});
-      if (S.cut) while (q.length > 2) q.shift();
+      if (S.cut) while (q.length > 4) q.shift();
       next();
     },
     unlock(){ if (!synth) return; try{ const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); }catch(e){} },
@@ -476,7 +476,7 @@ const sxTts = (() => {
     if (!sock){ connect(); return; }
     if (!open) return;
     // stay near real time: if lots of audio already queued, drop older sentences
-    if (S.cut) while (q.length > 2) q.shift();
+    if (S.cut) while (q.length > 4) q.shift();
     const it = q.shift(); curItem = it; curId = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const cfg = { stream_id: curId, model: 'tts-rt-v2', language: it.lang || 'en', voice: it.voice || S.sxVoice || 'Emma', audio_format: 'pcm_s16le', sample_rate: 24000 };
     lastHadSpeed = !noSpeed && Math.abs(S.rate - 1) > 0.01;
@@ -624,7 +624,28 @@ function speakFrom(s, force){
   else if (!S.zhSpk) return;
   const txt = s.trans; let end = -1;
   if (force) end = txt.length;
-  else { const re = /[.!?。！？…]["'”’)\]]*/g; let m; while ((m = re.exec(txt))) if (m.index + m[0].length > s.spokenTo) end = m.index + m[0].length; }
+  else {
+    const re = /[.!?。！？…]["'”’)\]]*/g; let m; while ((m = re.exec(txt))) if (m.index + m[0].length > s.spokenTo) end = m.index + m[0].length;
+    if (end <= s.spokenTo){
+      const rest = txt.slice(s.spokenTo), cjk = /^(zh|ja)$/.test(s.tLang);
+      const size = x => cjk ? x.replace(/\s/g, '').length / 3 : x.trim().split(/\s+/).filter(Boolean).length;   // ~words
+      // a clause break (comma, semicolon, colon, dash) after at least 3 words
+      const cre = /[,;:，、；：—–]\s/g; let c, cut = -1; while ((c = cre.exec(rest + ' '))) if (size(rest.slice(0, c.index)) >= 3) cut = c.index + 1;
+      // or a long run with no punctuation: say it once it reaches ~8 words, up to the last whole word
+      if (cut < 0 && size(rest) >= 9){
+        // keep the last couple of words back so a phrase like "at the | second corner" isn't split
+        if (cjk) cut = rest.length - 4;
+        else {
+          const ws_ = [...rest.matchAll(/\S+/g)];
+          // best: just before a joining word (and, but, then, because…) at least 3 words in
+          const joins = /^(and|but|then|so|because|or|which|while|when|if|e|mas|então|porque|y|pero|entonces|et|mais|und|aber|dann|weil)$/i;
+          for (let k = ws_.length - 1; k >= 3; k--) if (joins.test(ws_[k][0].replace(/[^\p{L}]/gu, ''))){ let k2 = k; while (k2 > 3 && joins.test(ws_[k2 - 1][0].replace(/[^\p{L}]/gu, ''))) k2--; cut = ws_[k2].index; break; }
+          if (cut < 0 && ws_.length >= 9) cut = ws_[ws_.length - 3].index;
+        }
+      }
+      if (cut > 0) end = s.spokenTo + cut;
+    }
+  }
   if (end > s.spokenTo){ const piece = cleanFill(txt.slice(s.spokenTo, end).trim(), s.tLang); s.spokenTo = end; if (/[\p{L}\p{N}]/u.test(piece)) tts.say(piece, s.tLang); }
 }
 
@@ -664,7 +685,7 @@ function onTokens(tokens){
     }
   }
   if ((nfOrig || nfTrans) && !segs.length) cur();
-  if (sawTrans){ clearTimeout(idleTimer); idleTimer = setTimeout(() => { const s = segs[segs.length-1]; if (s && s.trans) speakFrom(s, true); }, 1100); }
+  if (sawTrans){ clearTimeout(idleTimer); idleTimer = setTimeout(() => { const s = segs[segs.length-1]; if (s && s.trans) speakFrom(s, true); }, 700); }
   queueRender();
 }
 let endPending = false;
@@ -687,6 +708,7 @@ function meter(f32){
   $('lvl').style.width = Math.max(0, Math.min(100, (db + 60) * 1.8)) + '%';
 }
 function downsampleAndSend(f32){
+  lastAudioAt = performance.now();
   meter(f32);
   if (!ws || ws.readyState !== 1 || !ctx) return;
   const ratio = ctx.sampleRate / 16000;
@@ -714,6 +736,9 @@ async function startAudio(){
   catch(e){ if (S.mic && e.name === 'OverconstrainedError'){ S.mic = ''; save('mic'); delete constraints.audio.deviceId; stream = await navigator.mediaDevices.getUserMedia(constraints); } else throw e; }
   listMics();
   src = ctx.createMediaStreamSource(stream);
+  const trk = stream.getAudioTracks()[0];
+  if (trk) trk.onended = () => { if (running) restartAudio(); };
+  ctx.onstatechange = () => { if (running && ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(()=>{}); };
   try {
     const url = URL.createObjectURL(new Blob([WORKLET], {type:'application/javascript'}));
     await ctx.audioWorklet.addModule(url);
@@ -752,7 +777,7 @@ async function listMics(){
 /* ---------- Soniox connection ---------- */
 function config(){
   const c = { model: MODEL, audio_format: 'pcm_s16le', sample_rate: 16000, num_channels: 1,
-    enable_language_identification: true, enable_endpoint_detection: true };
+    enable_language_identification: true, enable_endpoint_detection: true, max_endpoint_delay_ms: 800 };
   if (S.their !== 'auto') c.language_hints = [S.their, S.mine];
   c.translation = (S.mode === 'two' && S.their !== 'auto' && S.their !== S.mine)
     ? { type: 'two_way', language_a: S.their, language_b: S.mine }
@@ -764,23 +789,31 @@ function pairLabel(){
   return SHORT(S.their) + (S.mode === 'two' ? ' ⇄ ' : ' → ') + SHORT(S.mine);
 }
 function connect(){
-  clearTimeout(reconnectTimer);
+  clearTimeout(reconnectTimer); reconnectTimer = null;
   setStatus(t('connecting'), 'wait');
   let sock;
   try { sock = new WebSocket(WS_URL, ['soniox-api-key', S.key]); }
   catch(e){ showErr(t('errConnect', { m: e.message })); stop(); return; }
   ws = sock;
   sock.onopen = () => {
+    retryDelay = 400; lastServerAt = performance.now();
     sock.send(JSON.stringify(config()));
     showErr(''); const tr = stream && stream.getAudioTracks()[0];
     setStatus(t('listening') + ' · ' + pairLabel(), 'on');
   };
   sock.onmessage = e => {
+    lastServerAt = performance.now();
     let m; try{ m = JSON.parse(e.data) }catch(_){ return }
+    if (m.type === 'pong') return;
     if (m.error_code || m.error_message){
       const code = m.error_code;
-      showErr('Soniox: ' + (m.error_message || 'error') + (code ? ' (' + code + ')' : '') + (code === 401 ? '. ' + t('errKey') : code === 402 ? '. ' + t('errCredit') : ''));
-      if (code === 401 || code === 402 || code === 400) { stop(); }
+      if (code === 401 || code === 402 || code === 403){
+        showErr('Soniox: ' + (m.error_message || 'error') + ' (' + code + ')' + (code === 401 || code === 403 ? '. ' + t('errKey') : '. ' + t('errCredit')));
+        stop(); return;
+      }
+      // timeouts, session limits, server hiccups: quietly start a fresh session
+      retryDelay = code === 429 || code === 503 ? 3000 : 400;
+      try{ sock.close() }catch(_){}
       return;
     }
     if (m.tokens && m.tokens.length) onTokens(m.tokens);
@@ -793,12 +826,30 @@ function connect(){
     if (running){
       setStatus(t('reconnecting'), 'wait');
       if (ev.code === 1008 || ev.code === 4001) { showErr(t('errRefused')); stop(); return; }
-      reconnectTimer = setTimeout(connect, 900);
+      reconnectTimer = setTimeout(() => { reconnectTimer = null; connect(); }, retryDelay); retryDelay = Math.min(retryDelay * 2, 5000);
     }
   };
 }
 
 /* ---------- start / stop ---------- */
+async function restartAudio(){
+  if (restarting || !running) return; restarting = true;
+  try { stopAudio(); await startAudio(); } catch(e){} finally { restarting = false; lastAudioAt = performance.now(); }
+}
+function health(){
+  if (!running) return;
+  const now = performance.now();
+  if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(()=>{});
+  // no microphone audio for 3 s while running: the phone paused it (call, Siri, audio interruption) -> rebuild
+  if (now - lastAudioAt > 3000 && !restarting && document.visibilityState === 'visible') restartAudio();
+  // connection gone with nothing scheduled -> reconnect
+  if (!ws && !reconnectTimer) connect();
+  else if (ws && ws.readyState === 1){
+    try{ ws.send(JSON.stringify({ type: 'ping', id: Math.floor(now) })); }catch(e){}
+    // server silent for 15 s despite pings -> treat the socket as dead
+    if (now - lastServerAt > 15000){ const old = ws; ws = null; try{ old.close() }catch(e){} connect(); }
+  }
+}
 async function start(){
   if (!S.key){ openSheet(); $('key').focus(); return; }
   if (!window.WebSocket || !navigator.mediaDevices){ showErr(t('errBrowser')); return; }
@@ -807,12 +858,14 @@ async function start(){
   try { await startAudio(); }
   catch(e){ running = false; goUI(); setStatus(''); stopAudio();
     showErr(e.name === 'NotAllowedError' ? t('errMicBlocked') : t('errMic', { m: e.message })); return; }
+  lastAudioAt = performance.now();
   connect();
+  clearInterval(healthTimer); healthTimer = setInterval(health, 2500);
   try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch(e){}
 }
 function stop(){
   if (!running) return;
-  running = false; goUI(); clearTimeout(reconnectTimer);
+  running = false; goUI(); clearTimeout(reconnectTimer); reconnectTimer = null; clearInterval(healthTimer);
   const sock = ws;
   stopAudio();
   if (sock && sock.readyState === 1){

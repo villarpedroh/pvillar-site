@@ -359,7 +359,7 @@ function queueRender(){ if (!renderQueued){ renderQueued = true; requestAnimatio
 function updateForThem(){
   const s = segs.slice().reverse().find(x => x.tLang && x.tLang !== S.mine && x.trans.trim() && x.trans !== t('translating'));
   const panel = $('forThem'); panel.classList.toggle('has', !!s);
-  $('ftTxt').textContent = s ? s.trans.trim() : ''; $('ftTxt').lang = s ? s.tLang : '';
+  $('ftTxt').textContent = s ? cleanFill(s.trans, s.tLang) : ''; $('ftTxt').lang = s ? s.tLang : '';
   $('ftSub').textContent = s ? (PLEASE[s.tLang] || PLEASE.en) : '';
   panel.dataset.idx = s ? String(segs.indexOf(s)) : '';
 }
@@ -369,8 +369,10 @@ function render(){
   const last = segs.length - 1;
   feed.innerHTML = segs.map((s, i) => {
     const isLast = i === last;
-    const o = esc(s.orig.trim()) + (isLast && nfOrig ? '<span class="nf">' + esc(nfOrig) + '</span>' : '');
-    const tx = esc(s.trans.trim()) + (isLast && nfTrans ? '<span class="nf">' + esc(nfTrans) + '</span>' : '');
+    const co = cleanFill(s.orig, s.oLang), ct = s.typed ? s.trans.trim() : cleanFill(s.trans, s.tLang);
+    if (!co && !ct && !(isLast && (nfOrig || nfTrans))) return '';
+    const o = esc(co) + (isLast && nfOrig ? '<span class="nf">' + esc(cleanFill(nfOrig, s.oLang) ? nfOrig : '') + '</span>' : '');
+    const tx = esc(ct) + (isLast && nfTrans ? '<span class="nf">' + esc(cleanFill(nfTrans, s.tLang) ? nfTrans : '') + '</span>' : '');
     const zh = !!s.tLang && s.tLang !== S.mine;
     const acts = zh && s.trans.trim() ? '<div class="acts"><button class="chip px acc" data-show="'+i+'">' + pi('eye') + esc(t('show')) + '</button><button class="chip px" data-say="'+i+'">' + pi('spk') + esc(t('speak')) + '</button></div>'
                : (s.trans.trim() ? '<div class="acts" style="display:none"></div>' : '');
@@ -658,13 +660,38 @@ function spkTag(spk){
   const v = S.multi && S.engine === 'soniox' ? (spkInfo[spk] && spkInfo[spk].voice) : null;
   return '<button class="spk" data-spk="' + esc(spk) + '" aria-label="' + esc(t('speaker', { n })) + '"><i style="background:' + col + '"></i>' + esc(t('speaker', { n })) + (v ? ' · ' + esc(v) : '') + '</button><br>';
 }
+/* ---------- filler words (mm, hmm, uh, um, 嗯…) stripped from captions and speech ---------- */
+const FILL_ANY = 'm+-h+m+|uh-huh|m{2,}|h+m+|m+h+m+|mhm+|uh+|uhm+|hmm+';
+const FILL = { en: 'um+|erm+|er+|ah+|eh+|oh+h', es: 'eh+|em+', pt: 'ãh+|hã+|éh+|ehh+', fr: 'euh+|heu+|bah', de: 'äh+m*|öh+m*|ähm+', it: 'ehm+|eh+', zh: '嗯+|呃+|唔+', ja: 'えー+と?|えっと|うーん|あー+|んー+', ko: '음+' };
+const fillRe = {};
+function cleanFill(text, lang){
+  if (!text) return '';
+  const k = lang || '_';
+  if (!fillRe[k]){
+    const alt = FILL_ANY + (FILL[lang] ? '|' + FILL[lang] : '');
+    const cjk = /^(zh|ja)$/.test(lang);
+    // a filler counts only as a whole word, with any trailing comma/dots/ellipsis
+    fillRe[k] = cjk ? new RegExp('(?:' + alt + ')[，、,…。.\\s]*', 'giu')
+                    : new RegExp('(^|[\\s,.;:!?¿¡…，。、"“(])(?:' + alt + ')(?=$|[\\s,.;:!?…，。、"”)])[\\s]*[,.…，、]*(?:\\.\\.\\.)?', 'giu');
+  }
+  let out = text;
+  if (!/^(zh|ja)$/.test(lang)){   // "is, uh, over" -> "is over"
+    const alt = FILL_ANY + (FILL[lang] ? '|' + FILL[lang] : '');
+    out = out.replace(new RegExp('\\s*[,，]\\s*(?:' + alt + ')\\s*[,，]\\s*', 'giu'), ' ');
+  }
+  out = out.replace(fillRe[k], (m, pre) => (typeof pre === 'string' ? pre : ''));
+  out = out.replace(/\s{2,}/g, ' ').replace(/\s+([,.!?;:，。！？])/g, '$1').replace(/^[\s,.;:，、。…]+/, '').replace(/([,，、])\s*([.!?。！？])/g, '$2');
+  // capitalise again if we removed the first word
+  if (out && out !== text && /^\p{Ll}/u.test(out) && /^[\s"“]*\p{Lu}/u.test(text)) out = out[0].toLocaleUpperCase(lang || undefined) + out.slice(1);
+  return out.trim();
+}
 function speakFrom(s, force){
   if (s.tLang === S.mine){ if (!S.speak) return; }
   else if (!S.zhSpk) return;
   const txt = s.trans; let end = -1;
   if (force) end = txt.length;
   else { const re = /[.!?。！？…]["'”’)\]]*/g; let m; while ((m = re.exec(txt))) if (m.index + m[0].length > s.spokenTo) end = m.index + m[0].length; }
-  if (end > s.spokenTo){ const piece = txt.slice(s.spokenTo, end).trim(); s.spokenTo = end; if (/[\p{L}\p{N}]/u.test(piece)) tts.say(piece, s.tLang, false, voiceFor(s.spk)); }
+  if (end > s.spokenTo){ const piece = cleanFill(txt.slice(s.spokenTo, end).trim(), s.tLang); s.spokenTo = end; if (/[\p{L}\p{N}]/u.test(piece)) tts.say(piece, s.tLang, false, voiceFor(s.spk)); }
 }
 
 /* ---------- token handling ---------- */
@@ -870,7 +897,7 @@ document.addEventListener('visibilitychange', async () => {
 
 /* ---------- show-to-person ---------- */
 let showIdx = -1;
-function openShow(i){ const s = segs[i]; if (!s) return; showIdx = i; $('showTxt').textContent = s.trans.trim(); $('showTxt').lang = s.tLang || '';
+function openShow(i){ const s = segs[i]; if (!s) return; showIdx = i; $('showTxt').textContent = cleanFill(s.trans, s.tLang); $('showTxt').lang = s.tLang || '';
   $('showSub').textContent = PLEASE[s.tLang] ? PLEASE[s.tLang] + (s.tLang !== 'en' ? ' · Please read' : '') : 'Please read'; $('show').classList.add('show'); }
 $('showX').onclick = () => $('show').classList.remove('show');
 $('ftSay').onclick = () => { const s = segs[+$('forThem').dataset.idx]; if (s) tts.say(s.trans.trim(), s.tLang, true); };
@@ -908,7 +935,7 @@ $('theirQ').addEventListener('change', e => setLang('their', e.target.value));
 $('mine').addEventListener('change', e => setLang('mine', e.target.value));
 $('clear').onclick = () => { segs = []; nfOrig = nfTrans = ''; queueRender(); closeSheet(); };
 $('copy').onclick = async () => {
-  const txt = segs.map(s => (s.orig.trim() ? s.orig.trim() + '\n' : '') + s.trans.trim()).filter(Boolean).join('\n\n');
+  const txt = segs.map(s => { const o = cleanFill(s.orig, s.oLang), tr = cleanFill(s.trans, s.tLang); return (o ? o + '\n' : '') + tr; }).filter(x => x.trim()).join('\n\n');
   try{ await navigator.clipboard.writeText(txt); $('copy').textContent = t('copied'); }catch(e){ $('copy').textContent = t('copyFailed'); }
   setTimeout(() => $('copy').textContent = t('copy'), 1500);
 };

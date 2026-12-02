@@ -57,6 +57,7 @@ button.px:active{box-shadow:inset 0 3px 0 rgba(0,0,0,.3);transform:translateY(1p
 .empty p{margin:0 0 10px}
 .empty b{color:var(--ink)}
 .seg{background:var(--panel);padding:12px 14px 14px;margin-bottom:12px}
+.seg[data-v]{box-shadow:inset 5px 0 0 var(--vc),inset 0 -4px 0 rgba(0,0,0,.28),inset 0 3px 0 rgba(255,235,205,.08);padding-left:20px}
 .seg .o{color:var(--mute);font-size:15px;margin-bottom:6px}
 .seg .t{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;font-size:24px;line-height:1.35;font-weight:600;color:var(--acc)}
 .seg.them{background:#241e13}
@@ -370,7 +371,7 @@ function render(){
     const zh = !!s.tLang && s.tLang !== S.mine;
     const acts = zh && s.trans.trim() ? '<div class="acts"><button class="chip px acc" data-show="'+i+'">' + pi('eye') + esc(t('show')) + '</button><button class="chip px" data-say="'+i+'">' + pi('spk') + esc(t('speak')) + '</button></div>'
                : (s.trans.trim() ? '<div class="acts" style="display:none"></div>' : '');
-    return '<div class="seg px' + (zh ? ' them' : '') + '"' + (zh ? ' lang="' + esc(s.tLang) + '"' : '') + '>' + (s.typed ? '<div class="tag">' + esc(t('typedTag')) + '</div>' : '') + (o ? '<div class="o">' + o + '</div>' : '') + (tx ? '<div class="t">' + tx + '</div>' : '') + acts + '</div>';
+    return '<div class="seg px' + (zh ? ' them' : '') + '"' + (zh ? ' lang="' + esc(s.tLang) + '"' : '') + (voices.length > 1 && s.voice != null && !s.typed ? ' data-v="' + s.voice + '" style="--vc:' + VOICE_COL[s.voice] + '"' : '') + '>' + (s.typed ? '<div class="tag">' + esc(t('typedTag')) + '</div>' : '') + (o ? '<div class="o">' + o + '</div>' : '') + (tx ? '<div class="t">' + tx + '</div>' : '') + acts + '</div>';
   }).join('');
   if (stick) feed.scrollTop = feed.scrollHeight;
   updateForThem();
@@ -656,6 +657,59 @@ function newSeg(){ closeSeg(); segs.push({orig:'', trans:'', tLang:null, spokenT
 function langOf(t, fallbackText){ if (t.language) return base(t.language); return CJK.test(fallbackText) ? 'zh' : S.mine; }
 
 const GROUP_GAP_MS = 4500, GROUP_MAX_CHARS = 320;
+
+/* ---------- who's talking: split cards when the voice pitch clearly changes ---------- */
+const VOICE_COL = ['#f4a24a', '#7fc8a9', '#e889b5', '#8fb3ff'];
+let sentSamples = 0, pBuf = new Float32Array(0); const pitchLog = []; const voices = [];   // voices: {f0}
+function trackPitch(int16){
+  // autocorrelation pitch on the 16 kHz stream: 64 ms frames every 32 ms, 75–400 Hz
+  const f = new Float32Array(int16.length); for (let i = 0; i < f.length; i++) f[i] = int16[i] / 32768;
+  const j = new Float32Array(pBuf.length + f.length); j.set(pBuf); j.set(f, pBuf.length);
+  const N = 1024, HOP = 512, base0 = sentSamples - pBuf.length; let pos = 0;
+  for (; pos + N <= j.length; pos += HOP){
+    let e = 0; for (let i = pos; i < pos + N; i++) e += j[i] * j[i];
+    if (Math.sqrt(e / N) < 0.015) continue;
+    let best = 0, lagB = 0;
+    for (let lag = 40; lag <= 214; lag++){ let c = 0; for (let i = pos; i < pos + N - lag; i++) c += j[i] * j[i + lag]; c /= e; if (c > best){ best = c; lagB = lag; } }
+    if (best > 0.5 && lagB) pitchLog.push({ ms: (base0 + pos + N / 2) / 16, f0: 16000 / lagB });
+  }
+  pBuf = j.slice(pos); if (pitchLog.length > 4000) pitchLog.splice(0, pitchLog.length - 4000);
+}
+if (/[?&]debug\b/.test(location.search)) window.__pitch = pitchLog;
+const median = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
+function pitchOf(t){
+  if (t.start_ms == null || t.end_ms == null) return null;
+  const xs = []; for (const p of pitchLog) if (p.ms >= t.start_ms - 20 && p.ms <= t.end_ms + 20) xs.push(p.f0);
+  return xs.length >= 2 ? median(xs) : null;
+}
+const differs = (a, b) => Math.abs(Math.log2(a / b)) * 12 > 4.5;    // more than ~4.5 semitones apart
+function voiceIdx(f0){
+  let k = voices.findIndex(v => !differs(v.f0, f0));
+  if (k < 0){ if (voices.length < VOICE_COL.length){ voices.push({ f0 }); k = voices.length - 1; } else k = voices.reduce((bi, v, i) => Math.abs(Math.log2(v.f0 / f0)) < Math.abs(Math.log2(voices[bi].f0 / f0)) ? i : bi, 0); }
+  voices[k].f0 = voices[k].f0 * 0.9 + f0 * 0.1;
+  return k;
+}
+function notePitch(s, txt, f0){
+  // returns true if the text was moved to a new card because a different voice took over
+  if (f0 == null) return false;
+  s.f0s = s.f0s || [];
+  if (s.f0s.length >= 3){
+    const ref = median(s.f0s.slice(-12));
+    if (differs(f0, ref)){
+      if (s.devAt == null){ s.devAt = s.orig.length - txt.length; s.devF = []; }
+      s.devF.push(f0);
+      if (s.devF.length >= 2){                // two voiced words in a row from another voice: split here
+        const moved = s.orig.slice(s.devAt); s.orig = s.orig.slice(0, s.devAt); const fs = s.devF;
+        s.devAt = null; s.devF = null; newSeg(); const n = cur(); n.orig = moved.replace(/^\s+/, ''); n.oLang = s.oLang; n.f0s = fs.slice(); n.last = s.last; n.voice = voiceIdx(median(fs));
+        return true;
+      }
+      return false;
+    }
+  }
+  s.devAt = null; s.devF = null; s.f0s.push(f0);
+  if (s.f0s.length === 3 || (s.f0s.length > 3 && s.f0s.length % 6 === 0)) s.voice = voiceIdx(median(s.f0s));
+  return false;
+}
 function onTokens(tokens){
   nfOrig = ''; nfTrans = '';
   let sawTrans = false;
@@ -682,6 +736,7 @@ function onTokens(tokens){
       if (s.typed || s.done || (s.orig.trim() && (switched || paused || long))) { newSeg(); s = cur(); }
       s.last = now;
       s.orig += txt; if (ol) s.oLang = ol;
+      notePitch(s, txt, pitchOf(t));
     }
   }
   if ((nfOrig || nfTrans) && !segs.length) cur();
@@ -724,7 +779,8 @@ function downsampleAndSend(f32){
   }
   const used = carry + outLen * ratio; const usedInt = Math.floor(used);
   carry = used - usedInt; pend = joined.slice(usedInt);
-  try{ ws.send(out.buffer); }catch(e){}
+  trackPitch(out);
+  try{ ws.send(out.buffer); sentSamples += outLen; }catch(e){}
 }
 async function startAudio(){
   ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -796,7 +852,7 @@ function connect(){
   catch(e){ showErr(t('errConnect', { m: e.message })); stop(); return; }
   ws = sock;
   sock.onopen = () => {
-    retryDelay = 400; lastServerAt = performance.now();
+    retryDelay = 400; lastServerAt = performance.now(); sentSamples = 0; pitchLog.length = 0; pBuf = new Float32Array(0);
     sock.send(JSON.stringify(config()));
     showErr(''); const tr = stream && stream.getAudioTracks()[0];
     setStatus(t('listening') + ' · ' + pairLabel(), 'on');

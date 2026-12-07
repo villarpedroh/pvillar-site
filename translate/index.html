@@ -267,14 +267,14 @@ a{color:var(--acc)}
   </div>
 </div></div>
 
-<div id="ver" role="button" aria-label="Check for updates">v26.12.06-1945</div>
+<div id="ver" role="button" aria-label="Check for updates">v26.12.06-1957</div>
 <div id="show" role="dialog" data-ta="ariaShow" aria-label="Show to the other person">
   <div id="showSub">Please read</div>
   <div id="showTxt"></div>
   <div class="btns"><button class="btn" id="showSay" data-t="speak">Speak</button><button class="btn" id="showX" data-t="close">Close</button></div>
 </div>
 
-<script src="i18n.js?v=20261207114537"></script>
+<script src="i18n.js?v=20261207115702"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -327,7 +327,7 @@ const save = k => store.set(k, S[k]);
 
 /* ---------- state ---------- */
 let running = false, ws = null, ctx = null, stream = null, node = null, src = null, wakeLock = null;
-let connectSince = 0, netWarned = false, reconnectTimer = null, idleTimer = null, gotFinished = null, retryDelay = 400, lastServerAt = 0, lastAudioAt = 0, healthTimer = null, restarting = false;
+let connectSince = 0, netWarned = false, speechSince = 0, noWordsWarned = false, reconnectTimer = null, idleTimer = null, gotFinished = null, retryDelay = 400, lastServerAt = 0, lastAudioAt = 0, healthTimer = null, restarting = false;
 let segs = [];            // {orig, trans, tLang, spokenTo, done}
 let nfOrig = '', nfTrans = '';
 let renderQueued = false, stick = true;
@@ -859,6 +859,7 @@ function meter(f32){
   const lv = Math.max(0, Math.min(1, (db + 55) / 40));
   $('go').style.setProperty('--lvl', lv.toFixed(2));
   waveLv.push(lv); if (waveLv.length > 120) waveLv.shift();
+  if (lv > 0.35 && !speechSince) speechSince = performance.now();
 }
 const waveLv = []; let waveRaf = 0;
 function drawWave(){
@@ -920,7 +921,7 @@ async function startAudio(){
   const mute = ctx.createGain(); mute.gain.value = 0;
   let head = src;
   if (S.boost || (S.app === 'dict' && S.whisper)){
-    const g = ctx.createGain(); g.gain.value = (S.app === 'dict' && S.whisper) ? 10 : 4;
+    const g = ctx.createGain(); g.gain.value = (S.app === 'dict' && S.whisper) ? 2.5 : 4;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 8; comp.attack.value = 0.003; comp.release.value = 0.2;
     src.connect(g); g.connect(comp); head = comp;
   }
@@ -991,7 +992,7 @@ function connect(){
       try{ sock.close() }catch(_){}
       return;
     }
-    if (m.tokens && m.tokens.length){ if (S.app === 'dict') onDictTokens(m.tokens); else onTokens(m.tokens); }
+    if (m.tokens && m.tokens.length){ speechSince = 0; if (noWordsWarned){ noWordsWarned = false; showErr(''); } if (S.app === 'dict') onDictTokens(m.tokens); else onTokens(m.tokens); }
     if (m.finished){ if (S.app === 'dict') finishDict(); if (gotFinished) gotFinished(); }
   };
   sock.onerror = () => {};
@@ -1019,6 +1020,8 @@ function health(){
   if (now - lastAudioAt > 3000 && !restarting && document.visibilityState === 'visible') restartAudio();
   // couldn't reach Soniox for 6 s: say so (plane / hotel Wi-Fi often blocks this)
   if (connectSince && now - connectSince > 6000 && !netWarned){ netWarned = true; showErr(navigator.onLine === false ? t('errOffline') : t('errNet')); }
+  // we can hear speech, the connection is open, but nothing has come back for 8 s
+  if (ws && ws.readyState === 1 && speechSince && now - speechSince > 8000 && !noWordsWarned){ noWordsWarned = true; showErr(t('errNoWords')); }
   // connection gone with nothing scheduled -> reconnect
   if (!ws && !reconnectTimer) connect();
   else if (ws && ws.readyState === 1){
@@ -1042,7 +1045,7 @@ async function start(){
 }
 function stop(){
   if (!running) return;
-  running = false; goUI(); clearTimeout(reconnectTimer); reconnectTimer = null; clearInterval(healthTimer); connectSince = 0; netWarned = false;
+  running = false; goUI(); clearTimeout(reconnectTimer); reconnectTimer = null; clearInterval(healthTimer); connectSince = 0; netWarned = false; speechSince = 0; noWordsWarned = false;
   const sock = ws;
   stopAudio();
   if (sock && sock.readyState === 1){

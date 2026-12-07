@@ -81,7 +81,8 @@ body.dict .typer,body.dict .for-them{display:none!important}
 .typer input::placeholder{color:var(--dim)}
 .typer button{width:44px;height:44px;border-radius:0;clip-path:var(--pxc);display:grid;place-items:center;background:var(--ink);color:#000;flex:none}
 .typer button[disabled]{opacity:.4}
-#ver{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:calc(3px + env(safe-area-inset-bottom));font:10px/1 ui-monospace,Menlo,monospace;color:rgba(255,255,255,.22);pointer-events:none;z-index:5;letter-spacing:.02em}
+#ver{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:calc(3px + env(safe-area-inset-bottom));font:10px/1 ui-monospace,Menlo,monospace;color:rgba(255,255,255,.22);z-index:5;letter-spacing:.02em;padding:6px 0 6px 10px;cursor:pointer}
+#ver.new{color:var(--acc)}
 .wave{display:block;width:calc(100% - 56px);max-width:520px;height:36px;margin:4px auto 0;opacity:0;transition:opacity .3s}
 body.live .wave{opacity:1}
 .bar{display:flex;align-items:center;justify-content:space-between;padding:10px 28px calc(14px + env(safe-area-inset-bottom))}
@@ -266,14 +267,14 @@ a{color:var(--acc)}
   </div>
 </div></div>
 
-<div id="ver" aria-hidden="true">v26.12.06-1943</div>
+<div id="ver" role="button" aria-label="Check for updates">v26.12.06-1945</div>
 <div id="show" role="dialog" data-ta="ariaShow" aria-label="Show to the other person">
   <div id="showSub">Please read</div>
   <div id="showTxt"></div>
   <div class="btns"><button class="btn" id="showSay" data-t="speak">Speak</button><button class="btn" id="showX" data-t="close">Close</button></div>
 </div>
 
-<script src="i18n.js?v=20261207114342"></script>
+<script src="i18n.js?v=20261207114537"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -1134,6 +1135,26 @@ function setMode(m){ if (S.mode === m) return; S.mode = m; save('mode'); modeUI(
 $('mTwo').onclick = () => setMode('two'); $('mOne').onclick = () => setMode('one');
 
 speakerIcon(); modeUI(); goUI(); langUI(); appUI(); setStatus('');
+
+/* ---------- updates: look for a newer version on open, on return, or when the version label is tapped ---------- */
+const BUILD = $('ver').textContent.trim();
+let pendingBuild = null;
+function hasWork(){ return running || segs.length > 0 || (S.app === 'dict' && (dictFinal || dictNF || dictBusy)); }
+function applyUpdate(b){ location.replace(location.pathname + '?v=' + encodeURIComponent(b) + location.hash); }
+async function checkUpdate(manual){
+  try {
+    const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
+    const m = (await r.text()).match(/<div id="ver"[^>]*>(v[^<]+)<\/div>/);
+    if (!m || m[1] === BUILD){ if (manual){ $('ver').textContent = BUILD + ' ✓'; setTimeout(() => $('ver').textContent = BUILD, 1500); } return; }
+    pendingBuild = m[1].slice(1);
+    // reload straight away when nothing would be lost; otherwise offer it
+    if (!hasWork() || manual) return applyUpdate(pendingBuild);
+    $('ver').textContent = m[1] + ' · ' + t('tapUpdate'); $('ver').classList.add('new');
+  } catch(e){ if (manual){ $('ver').textContent = BUILD + ' ?'; setTimeout(() => $('ver').textContent = BUILD, 1500); } }
+}
+$('ver').onclick = () => { if (pendingBuild && !running) applyUpdate(pendingBuild); else checkUpdate(true); };
+setTimeout(() => checkUpdate(false), 1500);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(false); });
 }
 </script>
 </body>

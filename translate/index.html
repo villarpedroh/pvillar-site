@@ -94,8 +94,8 @@ body.dict .typer,body.dict .for-them{display:none!important}
 /* settings */
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:10}
 .sheet.show{display:block}
-.card{position:absolute;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;background:var(--sheet);border-radius:14px 14px 0 0;padding:14px 16px calc(24px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
-.card h2{font-family:var(--px);font-size:20px;font-weight:600;margin:0 0 14px;display:flex;justify-content:space-between;align-items:center}
+.card{position:absolute;left:0;right:0;bottom:0;max-height:calc(100vh - env(safe-area-inset-top) - 16px);max-height:calc(100dvh - env(safe-area-inset-top) - 16px);overflow-y:auto;background:var(--sheet);border-radius:14px 14px 0 0;padding:14px 16px calc(24px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+.card h2{font-family:var(--px);font-size:20px;font-weight:600;margin:-14px -16px 14px;padding:14px 16px 10px;position:sticky;top:-14px;z-index:2;background:var(--sheet);display:flex;justify-content:space-between;align-items:center}
 .card h2 .btn{background:none;color:var(--acc);padding:0;min-height:36px}
 .field{background:var(--row);border-radius:12px;padding:12px 14px;margin-bottom:10px}
 .field label{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}

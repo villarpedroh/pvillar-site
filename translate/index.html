@@ -42,6 +42,20 @@ svg.ic{display:block;width:24px;height:24px;shape-rendering:crispEdges}
 .icon.on{background:rgba(255,255,255,.12)}
 .err{margin:0 18px;font-size:14px;color:#ff8a80;display:none}
 .err.show{display:block}
+/* tabs: Translate | Dictate (hidden while live) */
+.tabs{display:flex;gap:16px}
+.tabs button{font-family:var(--px);font-size:17px;color:var(--dim);height:40px}
+.tabs button[aria-selected=true]{color:var(--ink)}
+.top.live .tabs{display:none}
+.top:not(.live) .status{display:none}
+body.dict .tr-only,body:not(.dict) .dict-only{display:none}
+body.dict #kbd,body.dict #spk{visibility:hidden}
+body.dict .typer,body.dict .for-them{display:none!important}
+.dict-item{padding:12px 0 16px}
+.dict-item .dt{font-size:22px;line-height:1.4;white-space:pre-wrap}
+.dict-item .meta{display:flex;align-items:center;gap:16px;margin-top:6px;font-family:var(--px);font-size:14px;color:var(--dim)}
+.dict-item .meta button{font-family:var(--px);font-size:15px;color:var(--acc);min-height:32px}
+#feed .dict-item:not(:nth-last-child(-n+1)){opacity:.5}
 /* captions */
 .main{flex:1;display:flex;min-height:0}
 #feed{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;padding:12px 22px 18px}
@@ -140,7 +154,8 @@ a{color:var(--acc)}
 <div id="splash" aria-hidden="true"><svg viewBox="0 0 30 30" shape-rendering="crispEdges" fill="#fff"><rect x="0" y="0" width="5" height="1"/><rect x="9" y="0" width="4" height="1"/><rect x="16" y="0" width="5" height="1"/><rect x="25" y="0" width="4" height="1"/><rect x="0" y="1" width="6" height="1"/><rect x="8" y="1" width="6" height="1"/><rect x="16" y="1" width="6" height="1"/><rect x="24" y="1" width="6" height="1"/><rect x="0" y="2" width="2" height="1"/><rect x="4" y="2" width="2" height="1"/><rect x="8" y="2" width="2" height="1"/><rect x="12" y="2" width="2" height="1"/><rect x="16" y="2" width="2" height="1"/><rect x="20" y="2" width="2" height="1"/><rect x="24" y="2" width="2" height="1"/><rect x="28" y="2" width="2" height="1"/><rect x="0" y="3" width="2" height="1"/><rect x="4" y="3" width="2" height="1"/><rect x="8" y="3" width="2" height="1"/><rect x="12" y="3" width="2" height="1"/><rect x="16" y="3" width="2" height="1"/><rect x="20" y="3" width="2" height="1"/><rect x="24" y="3" width="2" height="1"/><rect x="28" y="3" width="2" height="1"/><rect x="0" y="4" width="2" height="1"/><rect x="4" y="4" width="2" height="1"/><rect x="8" y="4" width="2" height="1"/><rect x="12" y="4" width="2" height="1"/><rect x="16" y="4" width="2" height="1"/><rect x="20" y="4" width="2" height="1"/><rect x="24" y="4" width="2" height="1"/><rect x="28" y="4" width="2" height="1"/><rect x="0" y="5" width="2" height="1"/><rect x="4" y="5" width="2" height="1"/><rect x="8" y="5" width="2" height="1"/><rect x="12" y="5" width="2" height="1"/><rect x="16" y="5" width="2" height="1"/><rect x="20" y="5" width="2" height="1"/><rect x="24" y="5" width="2" height="1"/><rect x="28" y="5" width="2" height="1"/><rect x="0" y="6" width="2" height="1"/><rect x="4" y="6" width="2" height="1"/><rect x="8" y="6" width="2" height="1"/><rect x="12" y="6" width="2" height="1"/><rect x="16" y="6" width="2" height="1"/><rect x="20" y="6" width="2" height="1"/><rect x="24" y="6" width="2" height="1"/><rect x="28" y="6" width="2" height="1"/><rect x="0" y="7" width="2" height="1"/><rect x="4" y="7" width="2" height="1"/><rect x="8" y="7" width="2" height="1"/><rect x="12" y="7" width="2" height="1"/><rect x="16" y="7" width="2" height="1"/><rect x="20" y="7" width="2" height="1"/><rect x="24" y="7" width="2" height="1"/><rect x="28" y="7" width="2" height="1"/><rect x="0" y="8" width="2" height="1"/><rect x="4" y="8" width="2" height="1"/><rect x="8" y="8" width="2" height="1"/><rect x="12" y="8" width="2" height="1"/><rect x="16" y="8" width="2" height="1"/><rect x="20" y="8" width="2" height="1"/><rect x="24" y="8" width="2" height="1"/><rect x="28" y="8" width="2" height="1"/><rect x="0" y="9" width="2" height="1"/><rect x="4" y="9" width="2" height="1"/><rect x="8" y="9" width="2" height="1"/><rect x="12" y="9" width="2" height="1"/><rect x="16" y="9" width="2" height="1"/><rect x="20" y="9" width="2" height="1"/><rect x="24" y="9" width="2" height="1"/><rect x="28" y="9" width="2" height="1"/><rect x="0" y="10" width="2" height="1"/><rect x="4" y="10" width="2" height="1"/><rect x="8" y="10" width="2" height="1"/><rect x="12" y="10" width="2" height="1"/><rect x="16" y="10" width="2" height="1"/><rect x="20" y="10" width="2" height="1"/><rect x="24" y="10" width="2" height="1"/><rect x="28" y="10" width="2" height="1"/><rect x="0" y="11" width="2" height="1"/><rect x="4" y="11" width="2" height="1"/><rect x="8" y="11" width="2" height="1"/><rect x="12" y="11" width="2" height="1"/><rect x="16" y="11" width="2" height="1"/><rect x="20" y="11" width="2" height="1"/><rect x="24" y="11" width="2" height="1"/><rect x="28" y="11" width="2" height="1"/><rect x="0" y="12" width="6" height="1"/><rect x="8" y="12" width="2" height="1"/><rect x="12" y="12" width="2" height="1"/><rect x="16" y="12" width="6" height="1"/><rect x="24" y="12" width="2" height="1"/><rect x="28" y="12" width="2" height="1"/><rect x="0" y="13" width="5" height="1"/><rect x="8" y="13" width="2" height="1"/><rect x="12" y="13" width="2" height="1"/><rect x="16" y="13" width="5" height="1"/><rect x="24" y="13" width="2" height="1"/><rect x="28" y="13" width="2" height="1"/><rect x="0" y="14" width="2" height="1"/><rect x="8" y="14" width="6" height="1"/><rect x="16" y="14" width="2" height="1"/><rect x="24" y="14" width="2" height="1"/><rect x="28" y="14" width="2" height="1"/><rect x="0" y="15" width="2" height="1"/><rect x="8" y="15" width="6" height="1"/><rect x="16" y="15" width="2" height="1"/><rect x="24" y="15" width="2" height="1"/><rect x="28" y="15" width="2" height="1"/><rect x="0" y="16" width="2" height="1"/><rect x="8" y="16" width="2" height="1"/><rect x="12" y="16" width="2" height="1"/><rect x="16" y="16" width="2" height="1"/><rect x="24" y="16" width="2" height="1"/><rect x="28" y="16" width="2" height="1"/><rect x="0" y="17" width="2" height="1"/><rect x="8" y="17" width="2" height="1"/><rect x="12" y="17" width="2" height="1"/><rect x="16" y="17" width="2" height="1"/><rect x="24" y="17" width="2" height="1"/><rect x="28" y="17" width="2" height="1"/><rect x="0" y="18" width="2" height="1"/><rect x="8" y="18" width="2" height="1"/><rect x="12" y="18" width="2" height="1"/><rect x="16" y="18" width="2" height="1"/><rect x="24" y="18" width="2" height="1"/><rect x="28" y="18" width="2" height="1"/><rect x="0" y="19" width="2" height="1"/><rect x="8" y="19" width="2" height="1"/><rect x="12" y="19" width="2" height="1"/><rect x="16" y="19" width="2" height="1"/><rect x="24" y="19" width="2" height="1"/><rect x="28" y="19" width="2" height="1"/><rect x="0" y="20" width="2" height="1"/><rect x="8" y="20" width="2" height="1"/><rect x="12" y="20" width="2" height="1"/><rect x="16" y="20" width="2" height="1"/><rect x="24" y="20" width="2" height="1"/><rect x="28" y="20" width="2" height="1"/><rect x="0" y="21" width="2" height="1"/><rect x="8" y="21" width="2" height="1"/><rect x="12" y="21" width="2" height="1"/><rect x="16" y="21" width="2" height="1"/><rect x="24" y="21" width="2" height="1"/><rect x="28" y="21" width="2" height="1"/><rect x="0" y="22" width="2" height="1"/><rect x="8" y="22" width="2" height="1"/><rect x="12" y="22" width="2" height="1"/><rect x="16" y="22" width="2" height="1"/><rect x="24" y="22" width="2" height="1"/><rect x="28" y="22" width="2" height="1"/><rect x="0" y="23" width="2" height="1"/><rect x="8" y="23" width="2" height="1"/><rect x="12" y="23" width="2" height="1"/><rect x="16" y="23" width="2" height="1"/><rect x="24" y="23" width="2" height="1"/><rect x="28" y="23" width="2" height="1"/><rect x="0" y="24" width="2" height="1"/><rect x="8" y="24" width="2" height="1"/><rect x="12" y="24" width="2" height="1"/><rect x="16" y="24" width="2" height="1"/><rect x="24" y="24" width="2" height="1"/><rect x="28" y="24" width="2" height="1"/><rect x="0" y="25" width="2" height="1"/><rect x="8" y="25" width="2" height="1"/><rect x="12" y="25" width="2" height="1"/><rect x="16" y="25" width="2" height="1"/><rect x="24" y="25" width="2" height="1"/><rect x="28" y="25" width="2" height="1"/><rect x="0" y="26" width="2" height="1"/><rect x="8" y="26" width="2" height="1"/><rect x="12" y="26" width="2" height="1"/><rect x="16" y="26" width="2" height="1"/><rect x="24" y="26" width="2" height="1"/><rect x="28" y="26" width="2" height="1"/><rect x="0" y="27" width="2" height="1"/><rect x="8" y="27" width="2" height="1"/><rect x="12" y="27" width="2" height="1"/><rect x="16" y="27" width="2" height="1"/><rect x="24" y="27" width="2" height="1"/><rect x="28" y="27" width="2" height="1"/><rect x="0" y="28" width="2" height="1"/><rect x="8" y="28" width="2" height="1"/><rect x="12" y="28" width="2" height="1"/><rect x="16" y="28" width="2" height="1"/><rect x="24" y="28" width="6" height="1"/><rect x="0" y="29" width="2" height="1"/><rect x="8" y="29" width="2" height="1"/><rect x="12" y="29" width="2" height="1"/><rect x="16" y="29" width="2" height="1"/><rect x="25" y="29" width="4" height="1"/></svg></div>
 <script>(function(){var t0=Date.now();function hide(){var el=document.getElementById('splash');if(!el)return;setTimeout(function(){el.classList.add('out');setTimeout(function(){el.remove()},600)},Math.max(0,1100-(Date.now()-t0)))}if(document.readyState==='complete')hide();else window.addEventListener('load',hide);setTimeout(hide,4000)})();</script>
 <div class="top">
-  <div class="title"><span class="dot" id="dot"></span><span class="status" id="status"></span></div>
+  <div class="title"><span class="dot" id="dot"></span><span class="status" id="status"></span>
+    <div class="tabs" role="tablist"><button id="tabTr" role="tab" data-t="tabTr">Translate</button><button id="tabDict" role="tab" data-t="tabDict">Dictate</button></div></div>
   <label class="lang"><span id="theirLbl"></span><select id="theirQ" data-ta="ariaTheir" aria-label="Their language"></select></label>
   <button class="icon" id="cfg" data-ta="settings" aria-label="Settings" data-pi="gear"></button>
 </div>
@@ -148,8 +163,10 @@ a{color:var(--acc)}
 <main class="main">
 <div id="feed">
   <div class="empty" id="empty">
-    <h1 data-th="h1">Just smile and wave.</h1>
-    <p data-t="hint1">Tap the mic and point your phone at whoever’s talking.</p>
+    <h1 class="tr-only" data-th="h1">Just smile and wave.</h1>
+    <p class="tr-only" data-t="hint1">Tap the mic and point your phone at whoever’s talking.</p>
+    <h1 class="dict-only" data-t="dictH1">Say it. Paste it.</h1>
+    <p class="dict-only" data-t="dictHint">Tap the mic and talk, even in a whisper. Your words get tidied up and copied.</p>
     <p id="needKey" data-t="needKey" style="display:none;color:var(--acc);margin-top:10px">First, add your Soniox API key in Settings.</p>
   </div>
 </div>
@@ -184,6 +201,15 @@ a{color:var(--acc)}
     <label for="key" data-t="keyLbl">Soniox API key</label>
     <input type="password" id="key" autocomplete="off" autocapitalize="off" spellcheck="false" data-tp="keyPh" placeholder="Paste key from console.soniox.com">
     <div class="hint" data-th="keyHint">Stored only on this device. Get one at <a href="https://console.soniox.com" target="_blank" rel="noopener">console.soniox.com</a>.</div>
+  </div>
+  <div class="field">
+    <label for="ckey" data-t="claudeKeyLbl">Claude API key (optional)</label>
+    <input type="password" id="ckey" autocomplete="off" autocapitalize="off" spellcheck="false" data-tp="claudeKeyPh" placeholder="For smarter dictation cleanup">
+    <div class="hint" data-th="claudeKeyHint">Fixes self-corrections and formatting in Dictate. Stored only on this device.</div>
+  </div>
+  <div class="field">
+    <div class="row"><label for="whisper" data-t="whisperLbl">Whisper boost</label><input type="checkbox" id="whisper"></div>
+    <div class="hint" data-t="whisperHint">Extra mic gain in Dictate, so quiet speech and whispers come through.</div>
   </div>
   <div class="field">
     <label for="their" data-t="theirLbl">Their language</label>
@@ -242,7 +268,7 @@ a{color:var(--acc)}
   <div class="btns"><button class="btn" id="showSay" data-t="speak">Speak</button><button class="btn" id="showX" data-t="close">Close</button></div>
 </div>
 
-<script src="i18n.js?v=202612021052"></script>
+<script src="i18n.js?v=202612071118"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -289,7 +315,7 @@ const store = {
 const S = {
   key: store.get('key',''), mic: store.get('mic',''), voice: store.get('voice',''),
   rate: store.get('rate',1.05), zhSpk: store.get('zhSpk',false), cut: store.get('cut',true), boost: store.get('boost',true), engine: store.get('engine','soniox'), sxVoice: store.get('sxVoice','Emma'),
-  speak: store.get('speak',true), mode: store.get('mode','two'), their: store.get('their','zh'), mine: store.get('mine','en')
+  speak: store.get('speak',true), mode: store.get('mode','two'), app: store.get('app','tr'), dictLang: store.get('dictLang','auto'), ckey: store.get('ckey',''), whisper: store.get('whisper',true), their: store.get('their','zh'), mine: store.get('mine','en')
 };
 const save = k => store.set(k, S[k]);
 
@@ -350,6 +376,7 @@ function updateForThem(){
 }
 function render(){
   renderQueued = false;
+  if (S.app === 'dict') return renderDict();
   if (!segs.length && !nfOrig && !nfTrans){ feed.innerHTML = ''; feed.appendChild(emptyEl); return; }
   const last = segs.length - 1;
   feed.innerHTML = segs.map((s, i) => {
@@ -491,6 +518,76 @@ const sxTts = (() => {
   };
 })();
 sxTts.setFallback(it => iosTts.say(it.text, it.lang));
+
+/* ---------- dictation: talk (or whisper), get clean text, copied ---------- */
+let dictFinal = '', dictNF = '', dictBusy = false, dictResolve = null, dictLast = null;
+let dictHist = store.get('dictHist', []);
+const dictText = () => (dictLast && dictLast.text) || '';
+function onDictTokens(tokens){
+  dictNF = '';
+  for (const tk of tokens){
+    const x = tk.text || ''; if (!x || x[0] === '<') continue;
+    if (tk.is_final){ dictFinal += x; if (tk.language && S.dictLang === 'auto') dictDetected = base(tk.language); } else dictNF += x;
+  }
+  queueRender();
+}
+let dictDetected = null;
+function basicClean(text, lang){
+  let x = cleanFill(text, lang).replace(/\s+/g, ' ').trim();
+  if (!x) return '';
+  if (!/^(zh|ja)$/.test(lang)) x = x[0].toLocaleUpperCase(lang || undefined) + x.slice(1);
+  if (/[\p{L}\p{N}]$/u.test(x)) x += /^(zh|ja)$/.test(lang) ? '。' : '.';
+  return x;
+}
+async function claudeClean(text, lang){
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': S.ckey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 2048,
+      system: 'You clean up dictated text. Remove filler words, false starts and stutters. When the speaker corrects themselves ("no wait", "I mean", "actually"), keep only the correction. Fix punctuation, capitalization and obvious transcription mistakes. Format spoken lists as lists and keep paragraph breaks where the speaker clearly changes topic. Keep the speaker\'s own words, tone and language; never translate, summarize, answer, or add anything. Output only the cleaned text.',
+      messages: [{ role: 'user', content: text }] })
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error((j && j.error && j.error.message) || ('HTTP ' + r.status));
+  return (j.content || []).map(c => c.text || '').join('').trim();
+}
+async function finishDict(){
+  if (dictBusy) return;
+  const raw = (dictFinal + ' ' + dictNF).trim(); dictFinal = ''; dictNF = '';
+  if (!raw){ if (dictResolve){ dictResolve(''); dictResolve = null; } queueRender(); return; }
+  const lang = S.dictLang !== 'auto' ? S.dictLang : (dictDetected || S.mine);
+  dictLast = { raw, text: '', ts: Date.now(), tidying: true, copied: false };
+  dictHist.push(dictLast); if (dictHist.length > 30) dictHist.splice(0, dictHist.length - 30);
+  dictBusy = true; queueRender();
+  let out = '';
+  if (S.ckey){ try { out = await claudeClean(raw, lang); } catch(e){ showErr(t('errCleanup', { m: e.message })); } }
+  if (!out) out = basicClean(raw, lang);
+  dictLast.text = out; dictLast.tidying = false; dictBusy = false;
+  store.set('dictHist', dictHist.map(d => ({ text: d.text || d.raw, ts: d.ts })));
+  if (dictResolve){ dictResolve(out); dictResolve = null; }
+  queueRender();
+}
+function renderDict(){
+  const live = running && (dictFinal || dictNF);
+  if (!dictHist.length && !live){ feed.innerHTML = ''; feed.appendChild(emptyEl); return; }
+  let html = dictHist.map((d, i) => '<div class="dict-item"><div class="dt">' + esc(d.tidying ? (d.raw || '') : (d.text || d.raw || '')) + '</div><div class="meta">' +
+    (d.tidying ? esc(t('tidying')) : '<button data-dcopy="' + i + '">' + esc(d.copied ? t('copied') : t('copy')) + '</button>') + '</div></div>').join('');
+  if (live) html += '<div class="dict-item"><div class="dt">' + esc(cleanFill(dictFinal, S.dictLang === 'auto' ? dictDetected : S.dictLang)) + '<span class="nf">' + esc(dictNF) + '</span></div></div>';
+  feed.innerHTML = html;
+  if (stick) feed.scrollTop = feed.scrollHeight;
+}
+feed.addEventListener('click', async e => {
+  const b = e.target.closest('[data-dcopy]'); if (!b) return;
+  const d = dictHist[+b.dataset.dcopy]; if (!d) return;
+  try { await navigator.clipboard.writeText(d.text || d.raw || ''); dictHist.forEach(x => x.copied = false); d.copied = true; queueRender(); } catch(err){}
+});
+function appUI(){
+  document.body.classList.toggle('dict', S.app === 'dict');
+  $('tabTr').setAttribute('aria-selected', String(S.app !== 'dict')); $('tabDict').setAttribute('aria-selected', String(S.app === 'dict'));
+  langUI(); queueRender();
+}
+function setApp(a){ if (running) return; S.app = a; save('app'); appUI(); }
+$('tabTr').onclick = () => setApp('tr'); $('tabDict').onclick = () => setApp('dict');
 
 /* ---------- type a reply: text -> (Soniox voice -> Soniox translation), free text service as backup ---------- */
 function synthPcm(text, lang){
@@ -776,7 +873,7 @@ function downsampleAndSend(f32){
 async function startAudio(){
   ctx = new (window.AudioContext || window.webkitAudioContext)();
   if (ctx.state === 'suspended') await ctx.resume();
-  const proc = !S.boost;
+  const proc = !S.boost && !(S.app === 'dict' && S.whisper);
   const constraints = { audio: { echoCancellation: proc, noiseSuppression: proc, autoGainControl: proc, channelCount: 1 } };
   if (S.mic) constraints.audio.deviceId = { exact: S.mic };
   try { stream = await navigator.mediaDevices.getUserMedia(constraints); }
@@ -797,8 +894,8 @@ async function startAudio(){
   }
   const mute = ctx.createGain(); mute.gain.value = 0;
   let head = src;
-  if (S.boost){
-    const g = ctx.createGain(); g.gain.value = 4;
+  if (S.boost || (S.app === 'dict' && S.whisper)){
+    const g = ctx.createGain(); g.gain.value = (S.app === 'dict' && S.whisper) ? 10 : 4;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 8; comp.attack.value = 0.003; comp.release.value = 0.2;
     src.connect(g); g.connect(comp); head = comp;
   }
@@ -823,6 +920,11 @@ async function listMics(){
 
 /* ---------- Soniox connection ---------- */
 function config(){
+  if (S.app === 'dict'){
+    const d = { model: MODEL, audio_format: 'pcm_s16le', sample_rate: 16000, num_channels: 1, enable_language_identification: true };
+    if (S.dictLang !== 'auto') d.language_hints = [S.dictLang]; else d.language_hints = [S.mine];
+    return d;
+  }
   const c = { model: MODEL, audio_format: 'pcm_s16le', sample_rate: 16000, num_channels: 1,
     enable_language_identification: true, enable_endpoint_detection: true, max_endpoint_delay_ms: 800 };
   if (S.their !== 'auto') c.language_hints = [S.their, S.mine];
@@ -832,6 +934,7 @@ function config(){
   return c;
 }
 function pairLabel(){
+  if (S.app === 'dict') return t('tabDict') + ' · ' + SHORT(S.dictLang);
   if (S.mode === 'two' && S.their === 'auto') return 'Auto → ' + SHORT(S.mine) + ' · ' + t('pickTwoWay');
   return SHORT(S.their) + (S.mode === 'two' ? ' ⇄ ' : ' → ') + SHORT(S.mine);
 }
@@ -863,8 +966,8 @@ function connect(){
       try{ sock.close() }catch(_){}
       return;
     }
-    if (m.tokens && m.tokens.length) onTokens(m.tokens);
-    if (m.finished && gotFinished) gotFinished();
+    if (m.tokens && m.tokens.length){ if (S.app === 'dict') onDictTokens(m.tokens); else onTokens(m.tokens); }
+    if (m.finished){ if (S.app === 'dict') finishDict(); if (gotFinished) gotFinished(); }
   };
   sock.onerror = () => {};
   sock.onclose = ev => {
@@ -922,6 +1025,7 @@ function stop(){
   }
   ws = null;
   closeSeg(); queueRender();
+  if (S.app === 'dict') setTimeout(() => { if (dictFinal || dictNF) finishDict(); }, 3500);
   setStatus('');
   try{ wakeLock && wakeLock.release(); }catch(e){} wakeLock = null;
 }
@@ -942,12 +1046,14 @@ $('ftSay').onclick = () => { const s = segs[+$('forThem').dataset.idx]; if (s) t
 $('showSay').onclick = () => { const s = segs[showIdx]; if (s) tts.say(s.trans.trim(), s.tLang, true); };
 
 /* ---------- settings sheet ---------- */
-function openSheet(){ $('key').value = S.key; $('rate').value = S.rate; $('rateV').textContent = (+S.rate).toFixed(2) + '×';
+function openSheet(){ $('key').value = S.key; $('ckey').value = S.ckey; $('whisper').checked = S.whisper; $('rate').value = S.rate; $('rateV').textContent = (+S.rate).toFixed(2) + '×';
   $('zhSpk').checked = S.zhSpk; $('boost').checked = S.boost; $('cut').checked = S.cut; fillVoices(); engineUI(); $('sheet').classList.add('show'); }
 function closeSheet(){ $('sheet').classList.remove('show'); goUI(); }
 $('cfg').onclick = openSheet; $('close').onclick = closeSheet;
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
 $('key').addEventListener('input', e => { S.key = e.target.value.trim(); save('key'); });
+$('ckey').addEventListener('input', e => { S.ckey = e.target.value.trim(); save('ckey'); });
+$('whisper').addEventListener('change', e => { S.whisper = e.target.checked; save('whisper'); });
 $('mic').addEventListener('change', e => { S.mic = e.target.value; save('mic'); if (running){ stop(); setTimeout(start, 300); } });
 $('engine').addEventListener('change', e => { S.engine = e.target.value; save('engine'); tts.stop(); engineUI(); });
 $('sxVoice').addEventListener('change', e => { S.sxVoice = e.target.value; save('sxVoice'); tts.say(TEST[S.mine] || TEST.en, S.mine, true); });
@@ -965,12 +1071,17 @@ function langUI(){
   $('mine').innerHTML = opts(false); $('mine').value = S.mine;
   $('theirQ').innerHTML = '<option value="auto">' + esc(t('auto')) + '</option>' + codes.filter(c => c !== S.mine).map(c => '<option value="' + c + '">' + esc(fullName(c)) + '</option>').join('');
   $('theirQ').value = S.their; $('theirLbl').textContent = SHORT(S.their);
+  if (S.app === 'dict'){
+    $('theirQ').innerHTML = '<option value="auto">' + esc(t('auto')) + '</option>' + codes.map(c => '<option value="' + c + '">' + esc(fullName(c)) + '</option>').join('');
+    $('theirQ').value = S.dictLang; $('theirLbl').textContent = SHORT(S.dictLang);
+  }
 }
 function setLang(which, v){ S[which] = v; save(which); langUI(); if (running && ws){ const old = ws; ws = null; try{ old.send(''); setTimeout(() => { try{ old.close() }catch(e){} }, 1500); }catch(e){} closeSeg(); connect(); } }
 $('their').addEventListener('change', e => setLang('their', e.target.value));
-$('theirQ').addEventListener('change', e => setLang('their', e.target.value));
+$('theirQ').addEventListener('change', e => setLang(S.app === 'dict' ? 'dictLang' : 'their', e.target.value));
 $('mine').addEventListener('change', e => setLang('mine', e.target.value));
-$('clear').onclick = () => { segs = []; nfOrig = nfTrans = ''; queueRender(); closeSheet(); };
+$('clear').onclick = () => { if (S.app === 'dict'){ dictHist = []; store.set('dictHist', []); }
+  segs = []; nfOrig = nfTrans = ''; queueRender(); closeSheet(); };
 $('copy').onclick = async () => {
   const txt = segs.map(s => { const o = cleanFill(s.orig, s.oLang), tr = cleanFill(s.trans, s.tLang); return (o ? o + '\n' : '') + tr; }).filter(x => x.trim()).join('\n\n');
   try{ await navigator.clipboard.writeText(txt); $('copy').textContent = t('copied'); }catch(e){ $('copy').textContent = t('copyFailed'); }
@@ -978,13 +1089,25 @@ $('copy').onclick = async () => {
 };
 
 /* ---------- main controls ---------- */
-$('go').onclick = () => running ? stop() : start();
+$('go').onclick = () => {
+  if (running && S.app === 'dict'){
+    // ask for the clipboard now, while we still have the tap; fill it when the cleanup is done
+    const p = new Promise(r => { dictResolve = r; });
+    try {
+      navigator.clipboard.write([new ClipboardItem({ 'text/plain': p.then(x => new Blob([x], { type: 'text/plain' })) })])
+        .then(() => { if (dictLast) { dictLast.copied = true; queueRender(); } }).catch(() => {});
+    } catch(e){}
+    setTimeout(() => { if (dictResolve){ dictResolve(dictText()); dictResolve = null; } }, 15000);
+    return stop();
+  }
+  running ? stop() : start();
+};
 $('spk').onclick = () => { S.speak = !S.speak; save('speak'); speakerIcon(); if (!S.speak) tts.stop(); else tts.unlock(); };
 function setMode(m){ if (S.mode === m) return; S.mode = m; save('mode'); modeUI();
   if (running && ws){ const old = ws; ws = null; try{ old.send(''); setTimeout(() => { try{ old.close() }catch(e){} }, 1500); }catch(e){} closeSeg(); connect(); } }
 $('mTwo').onclick = () => setMode('two'); $('mOne').onclick = () => setMode('one');
 
-speakerIcon(); modeUI(); goUI(); langUI(); setStatus('');
+speakerIcon(); modeUI(); goUI(); langUI(); appUI(); setStatus('');
 }
 </script>
 </body>

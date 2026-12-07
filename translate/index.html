@@ -267,14 +267,14 @@ a{color:var(--acc)}
   </div>
 </div></div>
 
-<div id="ver" role="button" aria-label="Check for updates">v26.12.06-2157</div>
+<div id="ver" role="button" aria-label="Check for updates">v26.12.06-2204</div>
 <div id="show" role="dialog" data-ta="ariaShow" aria-label="Show to the other person">
   <div id="showSub">Please read</div>
   <div id="showTxt"></div>
   <div class="btns"><button class="btn" id="showSay" data-t="speak">Speak</button><button class="btn" id="showX" data-t="close">Close</button></div>
 </div>
 
-<script src="i18n.js?v=20261207135735"></script>
+<script src="i18n.js?v=20261207140411"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -327,7 +327,7 @@ const save = k => store.set(k, S[k]);
 
 /* ---------- state ---------- */
 let running = false, ws = null, ctx = null, stream = null, node = null, src = null, wakeLock = null;
-let connectSince = 0, netWarned = false, speechSince = 0, noWordsWarned = false, reconnectTimer = null, idleTimer = null, gotFinished = null, retryDelay = 400, lastServerAt = 0, lastAudioAt = 0, healthTimer = null, restarting = false;
+let errStreak = 0, noEndpointDelay = false, connectSince = 0, netWarned = false, speechSince = 0, noWordsWarned = false, reconnectTimer = null, idleTimer = null, gotFinished = null, retryDelay = 400, lastServerAt = 0, lastAudioAt = 0, healthTimer = null, restarting = false;
 let segs = [];            // {orig, trans, tLang, spokenTo, done}
 let nfOrig = '', nfTrans = '';
 let renderQueued = false, stick = true;
@@ -958,7 +958,8 @@ function config(){
     return d;
   }
   const c = { model: MODEL, audio_format: 'pcm_s16le', sample_rate: 16000, num_channels: 1,
-    enable_language_identification: true, enable_endpoint_detection: true, max_endpoint_delay_ms: 800 };
+    enable_language_identification: true, enable_endpoint_detection: true };
+  if (!noEndpointDelay) c.max_endpoint_delay_ms = 800;
   if (S.their !== 'auto') c.language_hints = [S.their, S.mine];
   c.translation = (S.mode === 'two' && S.their !== 'auto' && S.their !== S.mine)
     ? { type: 'two_way', language_a: S.their, language_b: S.mine }
@@ -993,12 +994,17 @@ function connect(){
         showErr('Soniox: ' + (m.error_message || 'error') + ' (' + code + ')' + (code === 401 || code === 403 ? '. ' + t('errKey') : '. ' + t('errCredit')));
         stop(); return;
       }
-      // timeouts, session limits, server hiccups: quietly start a fresh session
+      // show what Soniox said, then start a fresh session; give up after 3 failures in a row
+      const msg = m.error_message || 'error';
+      if (/max_endpoint_delay/i.test(msg)) noEndpointDelay = true;
+      errStreak++;
+      showErr('Soniox: ' + msg + (code ? ' (' + code + ')' : '') + (errStreak >= 3 ? '' : ' · ' + t('reconnecting')));
+      if (errStreak >= 3 && !noEndpointDelay){ stop(); return; }
       retryDelay = code === 429 || code === 503 ? 3000 : 400;
       try{ sock.close() }catch(_){}
       return;
     }
-    if (m.tokens && m.tokens.length){ speechSince = 0; if (noWordsWarned){ noWordsWarned = false; showErr(''); } if (S.app === 'dict') onDictTokens(m.tokens); else onTokens(m.tokens); }
+    if (m.tokens && m.tokens.length){ speechSince = 0; errStreak = 0; if (noWordsWarned){ noWordsWarned = false; showErr(''); } if (S.app === 'dict') onDictTokens(m.tokens); else onTokens(m.tokens); }
     if (m.finished){ if (S.app === 'dict') finishDict(); if (gotFinished) gotFinished(); }
   };
   sock.onerror = () => {};
@@ -1037,6 +1043,7 @@ function health(){
   }
 }
 async function start(){
+  errStreak = 0;
   if (!S.key){ openSheet(); $('key').focus(); return; }
   if (!window.WebSocket || !navigator.mediaDevices){ showErr(t('errBrowser')); return; }
   tts.unlock();

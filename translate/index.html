@@ -267,14 +267,14 @@ a{color:var(--acc)}
   </div>
 </div></div>
 
-<div id="ver" role="button" aria-label="Check for updates">v26.12.06-1957</div>
+<div id="ver" role="button" aria-label="Check for updates">v26.12.06-2157</div>
 <div id="show" role="dialog" data-ta="ariaShow" aria-label="Show to the other person">
   <div id="showSub">Please read</div>
   <div id="showTxt"></div>
   <div class="btns"><button class="btn" id="showSay" data-t="speak">Speak</button><button class="btn" id="showX" data-t="close">Close</button></div>
 </div>
 
-<script src="i18n.js?v=20261207115702"></script>
+<script src="i18n.js?v=20261207135735"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -851,11 +851,16 @@ function markEnd(){
 /* ---------- audio capture ---------- */
 const WORKLET = `class Tap extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('tap',Tap)`;
 let pend = new Float32Array(0), carry = 0;
-let lvlT = 0;
+let lvlT = 0, agcNode = null;
 function meter(f32){
   const now = performance.now(); if (now - lvlT < 70) return; lvlT = now;
   let sum = 0; for (let i = 0; i < f32.length; i++) sum += f32[i]*f32[i];
   const db = 20 * Math.log10(Math.sqrt(sum / f32.length) + 1e-6);
+  if (agcNode){
+    const gv = agcNode.gain.value;
+    if (db > -50 && db < -30 && gv < 16) agcNode.gain.value = Math.min(16, gv * 1.12);      // quiet voice: turn up
+    else if (db > -12 && gv > 1.5) agcNode.gain.value = Math.max(1.5, gv * 0.8);          // too hot: turn down
+  }
   const lv = Math.max(0, Math.min(1, (db + 55) / 40));
   $('go').style.setProperty('--lvl', lv.toFixed(2));
   waveLv.push(lv); if (waveLv.length > 120) waveLv.shift();
@@ -921,7 +926,7 @@ async function startAudio(){
   const mute = ctx.createGain(); mute.gain.value = 0;
   let head = src;
   if (S.boost || (S.app === 'dict' && S.whisper)){
-    const g = ctx.createGain(); g.gain.value = (S.app === 'dict' && S.whisper) ? 2.5 : 4;
+    const g = ctx.createGain(); g.gain.value = (S.app === 'dict' && S.whisper) ? 3 : 4; agcNode = (S.app === 'dict' && S.whisper) ? g : null;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 8; comp.attack.value = 0.003; comp.release.value = 0.2;
     src.connect(g); g.connect(comp); head = comp;
   }
@@ -948,7 +953,8 @@ async function listMics(){
 function config(){
   if (S.app === 'dict'){
     const d = { model: MODEL, audio_format: 'pcm_s16le', sample_rate: 16000, num_channels: 1, enable_language_identification: true };
-    if (S.dictLang !== 'auto') d.language_hints = [S.dictLang]; else d.language_hints = [S.mine];
+    if (S.dictLang !== 'auto') d.language_hints = [S.dictLang];
+    else d.language_hints = [...new Set([String(UI_LOC).split(/[-_]/)[0].toLowerCase(), S.mine, 'pt', 'en'])];
     return d;
   }
   const c = { model: MODEL, audio_format: 'pcm_s16le', sample_rate: 16000, num_channels: 1,

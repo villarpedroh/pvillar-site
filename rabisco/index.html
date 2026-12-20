@@ -35,6 +35,7 @@ button{cursor:pointer;touch-action:manipulation}
 header{display:flex;align-items:center;gap:10px;padding:10px 16px;max-width:1240px;margin:0 auto}
 .logo{font:400 30px/1 "Gochi Hand",cursive;letter-spacing:.5px;margin:0;flex:1;display:flex;align-items:center;gap:8px}
 .logo svg{width:30px;height:30px}
+.mute{width:40px;height:40px;border:2.5px solid var(--line);border-radius:50%;background:var(--card);display:grid;place-items:center;padding:0}.mute svg{width:20px;height:20px}
 .seg{display:flex;border:2.5px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
 .seg button{border:0;background:none;padding:6px 11px;font-weight:800;font-size:14px;min-height:36px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}
@@ -152,6 +153,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <body>
 <header>
  <p class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 25 L22 8 l4 4 L9 29 H5z" fill="#ffd23f" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M22 8 l3-3 4 4-3 3" fill="#ff5c8a" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>Rabisco</p>
+ <button type="button" class="mute" id="mute" aria-pressed="false"></button>
  <div class="seg" role="group" aria-label="Idioma / Language"><button id="lpt" type="button">PT</button><button id="len" type="button">EN</button></div>
 </header>
 <main>
@@ -300,7 +302,7 @@ choose:'Escolha uma palavra para desenhar',choosing:n=>`${n} está escolhendo um
 yourword:'Sua palavra',letters:n=>`${n} letras`,pts:p=>`+${p}`,needname:'Escreva seu apelido primeiro',needcode:'Digite o código de 4 letras',
 undo:'Desfazer',clear:'Limpar',clear2:'Toque de novo em Limpar para apagar tudo',eraser:'Borracha',noink:'Seu desenho não está chegando aos outros. Peça ao dono do jogo para te dar acesso de Editor no Compartilhar.',
 alone:'Ninguém mais nesta sala ainda. Passe o código para seus amigos.',players_n:n=>`(${n})`,newhost:'Você virou o anfitrião da sala.',full:'A sala está cheia.',reconn:'Reconectando…',
-pickauto:'Escolhi uma palavra para você.',nobody:'Ninguém acertou',everyone:'Todo mundo acertou!'},
+pickauto:'Escolhi uma palavra para você.',yougot:'Você acertou:',sndon:'Som ligado',sndoff:'Som desligado',nobody:'Ninguém acertou',everyone:'Todo mundo acertou!'},
 en:{title:'Draw. Guess. Laugh.',tag:'A drawing and guessing game to play with friends, each on their own phone.',yourname:'Your nickname',nameph:'e.g. Pete',create:'Create room',orjoin:'Or join a room with its code:',join:'Join',openrooms:'Rooms open now',how:'How to play',
 h1:'One friend creates a room and shares the 4-letter code.',h2:'On your turn, pick a secret word and draw it on the screen.',h3:'Everyone else types guesses. Faster guesses score more, and the artist scores for every correct guess.',
 noroom:"Multiplayer couldn't load. Check your internet and reload the page.",
@@ -311,7 +313,7 @@ choose:'Pick a word to draw',choosing:n=>`${n} is picking a word…`,draws:n=>`$
 yourword:'Your word',letters:n=>`${n} letters`,pts:p=>`+${p}`,needname:'Type your nickname first',needcode:'Type the 4-letter code',
 undo:'Undo',clear:'Clear',clear2:'Tap Clear again to erase everything',eraser:'Eraser',noink:"Your drawing isn't reaching the others. Ask the game's owner to give you Editor access in Share.",
 alone:'Nobody else is in this room yet. Share the code with your friends.',players_n:n=>`(${n})`,newhost:"You're now the room's host.",full:'This room is full.',reconn:'Reconnecting…',
-pickauto:'I picked a word for you.',nobody:'Nobody got it',everyone:'Everybody got it!'}
+pickauto:'I picked a word for you.',yougot:'You got it:',sndon:'Sound on',sndoff:'Sound off',nobody:'Nobody got it',everyone:'Everybody got it!'}
 };
 
 /* ---------- helpers ---------- */
@@ -360,6 +362,7 @@ function applyLang(){
  $('lpt').setAttribute('aria-pressed',L==='pt');$('len').setAttribute('aria-pressed',L==='en');
  document.querySelectorAll('[data-t]').forEach(e=>{const v=T[L][e.dataset.t];if(typeof v==='string')e.textContent=v});
  document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=T[L][e.dataset.ph]);
+ if($('mute').innerHTML)renderMute();
  render();
 }
 $('lpt').onclick=()=>{L='pt';ls.set('rb.lang',L);applyLang()};
@@ -444,6 +447,7 @@ function onPeers(){
 }
 function setSt(h){
  const prev=st;st=h;lastSt=h;
+ sounds(prev,h);
  if(!prev||prev.rem!==h.rem||prev.ph!==h.ph||prev.tn!==h.tn)localEnd=Date.now()+(+h.rem||0);
  if(h.tn!==inkT)resetInk(h.tn);
  if(prev&&prev.dr!==me.pid&&h.dr===me.pid&&h.ph==='pick'){/* my turn */}
@@ -542,7 +546,7 @@ function guess(pl,t){
    const pts=Math.max(10,Math.round(100*hs.rem/hs.tot))+(order===0?20:order===1?10:0);
    pl.g=1;pl.s+=pts;pl.tp=pts;
    const d=hs.pl.find(p=>p.id===hs.dr);if(d){d.s+=25;d.tp+=25}
-   feed('ok',pl.id);return
+   feed('ok',pl.id,hs.w);return
   }
   if(g.length>=4&&lev(g,w)===1){feed('near',pl.id,t);return}
   feed('msg',pl.id,t);return
@@ -771,7 +775,7 @@ function renderFeed(){
  f.innerHTML=st.fd.map(it=>{
   const [k,pid,,t]=it;const n=esc(pname(pid));
   if(k==='msg')return `<div><b>${n}:</b> ${esc(t)}</div>`;
-  if(k==='ok')return `<div class="ok">${esc(tx('guessed',pname(pid)))}</div>`;
+  if(k==='ok')return pid===me.pid&&t!==undefined?`<div class="ok">${esc(tx('yougot'))} <b>${esc(wordOf(st,t))}</b></div>`:`<div class="ok">${esc(tx('guessed',pname(pid)))}</div>`;
   if(k==='near')return pid===me.pid?`<div class="near">${esc(tx('near',t))}</div>`:'';
   if(k==='gc')return privileged||it[4]!==st.tn||pid===me.pid?`<div class="gc"><b>${n}:</b> ${esc(t)}</div>`:'';
   if(k==='draws')return `<div class="sys">${esc(tx('draws',pname(pid)))}</div>`;
@@ -784,10 +788,59 @@ function renderFeed(){
 function tickTimer(){
  if(!st||screen!=='game')return;
  const left=Math.max(0,localEnd-Date.now()),tot=st.tot||1;
- $('secs').textContent=Math.ceil(left/1000);
+ const sec=Math.ceil(left/1000);if(st.ph==='draw'&&sec<=5&&sec>0&&sec!==lastTickSec)sfx('tick');lastTickSec=sec;
+ $('secs').textContent=sec;
  const t=$('timer');t.style.setProperty('--p',Math.max(0,Math.min(1,left/tot)).toFixed(3));t.classList.toggle('low',st.ph==='draw'&&left<10000);
 }
 setInterval(tickTimer,250);
+/* ---------- sounds (made in the browser, no files) ---------- */
+let actx=null,muted=ls.get('rb.mute')==='1',seenFi=-1,lastTickSec=-1;
+const SPK_ON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const SPK_OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+function unlockAudio(){
+ try{if(!actx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;actx=new AC()}
+  if(actx.state!=='running')actx.resume().catch(()=>{});
+  // a silent blip lets iPhone Safari start audio from this tap
+  const b=actx.createBuffer(1,1,22050),s=actx.createBufferSource();s.buffer=b;s.connect(actx.destination);s.start(0)}catch(e){}
+}
+addEventListener('pointerdown',unlockAudio,true);addEventListener('keydown',unlockAudio,true);addEventListener('touchend',unlockAudio,true);
+function tone(f,at,dur,type,vol,to){
+ const t=actx.currentTime+at,o=actx.createOscillator(),g=actx.createGain();
+ o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.15,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+dur+.03);
+}
+const SFX={
+ mine:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.08,i===3?.45:.2,'triangle',.22)),       // you guessed it
+ ok:()=>{tone(880,0,.14,'sine',.16);tone(1320,.09,.25,'sine',.13)},                             // someone else guessed it
+ turn:()=>{tone(392,0,.12,'square',.07);tone(523,.12,.12,'square',.07);tone(784,.24,.35,'square',.08)}, // your turn to draw
+ go:()=>tone(520,0,.18,'triangle',.12,780),                                                       // drawing starts
+ near:()=>{tone(700,0,.09,'sine',.12);tone(700,.12,.09,'sine',.12)},                             // close guess
+ tick:()=>tone(1250,0,.05,'square',.04),                                                          // last seconds
+ up:()=>tone(520,0,.55,'triangle',.15,210),                                                       // turn over
+ end:()=>[523,523,659,784,659,784].forEach((f,i)=>tone(f,i*.13,i===5?.7:.15,'triangle',.18)),     // game over
+ join:()=>tone(600,0,.12,'sine',.1,950),                                                          // someone joined
+ msg:()=>tone(1500,0,.04,'sine',.035)                                                             // chat message
+};
+function sfx(k){if(muted||!actx||actx.state!=='running')return;try{SFX[k]()}catch(e){}}
+function sounds(prev,h){
+ if(seenFi<0||!prev||h.fi<seenFi){seenFi=h.fi|0;return}
+ let fx='';const rank={msg:1,join:2,near:3,ok:4,mine:5};
+ for(const it of h.fd){if(!Array.isArray(it)||it[2]<=seenFi)continue;const [k,pid]=it;
+  const e=k==='ok'?(pid===me.pid?'mine':'ok'):k==='near'&&pid===me.pid?'near':k==='join'?'join':(k==='msg'||k==='gc')&&pid!==me.pid?'msg':'';
+  if(e&&(!fx||rank[e]>rank[fx]))fx=e}
+ seenFi=Math.max(seenFi,h.fi|0);
+ if(prev.tn!==h.tn||prev.ph!==h.ph){
+  if(h.ph==='pick'&&h.dr===me.pid)fx='turn';
+  else if(h.ph==='draw'&&h.dr!==me.pid&&!fx)fx='go';
+  else if(h.ph==='reveal'&&fx!=='mine')fx='up';
+  else if(h.ph==='end')fx='end';
+ }
+ if(fx)sfx(fx);
+}
+function renderMute(){const b=$('mute');b.innerHTML=muted?SPK_OFF:SPK_ON;b.setAttribute('aria-pressed',String(!muted));b.setAttribute('aria-label',tx(muted?'sndoff':'sndon'));b.title=tx(muted?'sndoff':'sndon')}
+$('mute').onclick=()=>{muted=!muted;ls.set('rb.mute',muted?'1':'0');renderMute();unlockAudio();if(!muted)setTimeout(()=>sfx('ok'),60)};
+
 function renderEnd(){
  const r=[...st.pl].sort((a,b)=>b.s-a.s);
  const pod=[r[1],r[0],r[2]],hts=[70,100,50],bg=['#c9d1e0','#ffd23f','#f2b07a'];
@@ -799,7 +852,7 @@ function renderEnd(){
 /* ---------- start ---------- */
 $('name').value=me.n;
 addEventListener('hashchange',()=>{const m=/^#r-([a-z]{4})$/.exec(location.hash);if(m&&!R&&lobby){$('code').value=m[1].toUpperCase();if(me.n)enter(m[1].toUpperCase(),false)}});
-applyLang();show('home');boot();
+applyLang();renderMute();show('home');boot();
 }
 </script>
 </body>

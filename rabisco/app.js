@@ -74,7 +74,7 @@ const EMO=['😂','😱','🔥','🤨','❤️'];
 let L=ls.get('rb.lang')||((navigator.language||'').toLowerCase().startsWith('pt')?'pt':'en');if(!T[L])L='en';
 const tx=(k,...a)=>{const v=T[L][k];return typeof v==='function'?v(...a):v};
 const me={pid:ls.get('rb.pid')||rid(10),n:clean(ls.get('rb.name')||'',12),c:(+(ls.get('rb.col2')||(Math.random()*PC.length|0))|0)%PC.length};
-ls.set('rb.pid',me.pid);
+ls.set('rb.pid',me.pid);ls.set('rb.col2',me.c);            // keep the colour through a refresh, even a random one
 
 const TV=!!window.RB_TV||/[?&]tv\b/.test(location.search);   // this screen is the room's TV, not a player
 /* ---------- state ---------- */

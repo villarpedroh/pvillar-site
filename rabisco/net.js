@@ -1,34 +1,45 @@
-/* Rabisco network layer for the stand-alone site.
-   It offers the same small "room" API the game uses (join, presence, peers,
-   onPeers, emit, on, leave), carried over WebRTC with PeerJS.
-   One phone in each room is the hub: it holds the room's PeerJS id and relays
-   presence and drawing messages to the others. If the hub leaves, the
-   remaining phones race to take over the id, and the game moves its host role
-   by itself. */
+/* Rabisco network layer.
+   Phones in a room talk directly to each other over WebRTC (PeerJS).
+   One device is the hub: it holds the room and relays everything to the others.
+   A room owns a short row of ids (rabisco-vz-abcd-0, -1, -2...). When a hub
+   disappears its id can stay reserved on the PeerJS server for a while, so the
+   next hub takes the next id instead of waiting; newcomers try the whole row at
+   once. If a room ever splits in two, the smaller half moves to the bigger. */
 (function(){
- const PREFIX='rabisco-pv-';
+ /* Phones on different networks sometimes can't reach each other directly and
+    need a relay (TURN) server. PeerJS runs small public ones, used here as a
+    fallback. To add your own, append its { urls, username, credential }. */
+ const ICE=[
+  {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:global.stun.twilio.com:3478']},
+  {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}
+ ];
+ const PREFIX='rabisco-vz-';
+ const OPTS={debug:0,config:{iceServers:ICE,sdpSemantics:'unified-plan'},...(window.RB_PEER||{})};
+ const BEAT=1500,QUIET=6000,ROW=6;
  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
- const OPTS={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}};
  const okObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
  const size=o=>{try{return JSON.stringify(o).length}catch(e){return 1e9}};
 
- function makeRoom(name){
-  const code=String(name).replace(/^rb-/,'').toLowerCase();
-  const hubId=PREFIX+code;
-  let peer=null,conn=null,isHub=false,me='',left=false,connected=false,gen=0;
-  let mine={};
-  const members=new Map(); // label -> {p, at, conn}
-  const L={peers:new Set(),conn:new Set(),topics:new Map()};
+ /* mode: 'create' (open a new room), 'back' (the host reloading), 'join' */
+ function makeRoom(name,mode){
+  const hubId=i=>PREFIX+String(name).toLowerCase()+'-'+i,ALL=[...Array(ROW).keys()];
+  let spot=-1,born=0,peak=1,probing=false,probeAt=0,sleptAt=0;     // which id the room is on
+  let peer=null,conn=null,isHub=false,me='',left=false,connected=false,gen=0,heard=0,beat=0;
+  let everIn=mode!=='join';           // only phones that have been in the room may take it over
+  let mine={},status='connecting';
+  const members=new Map();            // label -> {p, at, conn}
+  const L={peers:new Set(),conn:new Set(),status:new Set(),moved:new Set(),topics:new Map()};
   let snap=Object.freeze([]),nT=0,pT=0;
 
+  function setStatus(s){if(status===s)return;status=s;L.status.forEach(f=>{try{f(s)}catch(e){}})}
   function rebuild(){
-   snap=Object.freeze([...members].map(([label,m])=>Object.freeze({peer:label,by:null,isMe:label===me,sameTab:label===me,kind:'viewer',guest:false,presence:Object.freeze(m.p),updatedAt:m.at})));
-   if(!nT)nT=setTimeout(()=>{nT=0;const ch={peers:snap,joined:[],left:[],updated:[]};L.peers.forEach(f=>{try{f(ch)}catch(e){console.warn(e)}})},16);
+   snap=Object.freeze([...members].map(([label,m])=>Object.freeze({peer:label,isMe:label===me,sameTab:label===me,presence:Object.freeze(m.p)})));
+   if(!nT)nT=setTimeout(()=>{nT=0;L.peers.forEach(f=>{try{f({peers:snap})}catch(e){console.warn(e)}})},16);
   }
-  function setConn(v){if(connected===v)return;connected=v;L.conn.forEach(f=>{try{f(v)}catch(e){}})}
+  function setConn(v){if(v){everIn=true;setStatus('in')}if(connected===v)return;connected=v;if(!v)setStatus('connecting');L.conn.forEach(f=>{try{f(v)}catch(e){}})}
   function deliver(topic,data,from){
    const fs=L.topics.get(topic);if(!fs)return;
-   const msg={topic,data,peer:from,by:null,isMe:from===me,sameTab:from===me,kind:'viewer',guest:false};
+   const msg={topic,data,peer:from,isMe:from===me,sameTab:from===me};
    fs.forEach(f=>{try{f(msg)}catch(e){console.warn(e)}});
   }
   function selfIn(){if(me){members.set(me,{p:mine,at:Date.now(),conn:null});rebuild()}}
@@ -37,29 +48,32 @@
   function bcast(msg,except){for(const [l,m] of members)if(m.conn&&l!==except){try{m.conn.send(msg)}catch(e){}}}
   function onHubConn(c){
    c.on('open',()=>{
-    if(members.size>=16){try{c.close()}catch(e){}return}
+    if(members.size>=16){try{c.send({k:'full'});setTimeout(()=>c.close(),300)}catch(e){}return}
     members.set(c.peer,{p:{},at:Date.now(),conn:c});
-    c.send({k:'hello',you:c.peer,all:[...members].map(([l,m])=>[l,m.p])});
+    c.send({k:'hello',you:c.peer,all:[...members].map(([l,m])=>[l,m.p]),spot,born});peak=Math.max(peak,members.size);
     bcast({k:'pp',peer:c.peer,p:{}},c.peer);rebuild();
    });
    c.on('data',d=>{
     if(!okObj(d))return;const m=members.get(c.peer);if(!m||m.conn!==c)return;
-    if(d.k==='p'&&okObj(d.p)&&size(d.p)<=6000){m.p=d.p;m.at=Date.now();bcast({k:'pp',peer:c.peer,p:d.p},c.peer);rebuild()}
+    m.at=Date.now();
+    if(d.k==='bye'){c.drop();return}
+    if(d.k==='p'&&okObj(d.p)&&size(d.p)<=6000){m.p=d.p;bcast({k:'pp',peer:c.peer,p:d.p},c.peer);rebuild()}
     else if(d.k==='e'&&typeof d.t==='string'&&size(d.d)<=6000){bcast({k:'e',t:d.t,d:d.d,peer:c.peer},c.peer);deliver(d.t,d.d,c.peer)}
    });
    const drop=()=>{const m=members.get(c.peer);if(m&&m.conn===c){members.delete(c.peer);bcast({k:'gone',peer:c.peer});rebuild()}};
-   c.on('close',drop);c.on('error',drop);
+   c.drop=drop;c.on('close',drop);c.on('error',drop);
   }
   /* client side */
   function onClientData(d){
-   if(!okObj(d))return;
+   if(!okObj(d))return;heard=Date.now();
+   if(d.k==='bye'){lost(gen);return}
    if(d.k==='hello'&&typeof d.you==='string'&&Array.isArray(d.all)){
-    me=d.you;members.clear();
+    me=d.you;members.clear();spot=Number.isInteger(d.spot)?d.spot:spot;peak=Math.max(2,d.all.length);
     for(const x of d.all)if(Array.isArray(x)&&typeof x[0]==='string'&&okObj(x[1]))members.set(x[0],{p:x[1],at:Date.now(),conn:null});
     selfIn();setConn(true);sendMine(true);
    }else if(d.k==='pp'&&typeof d.peer==='string'&&okObj(d.p)){if(d.peer!==me){members.set(d.peer,{p:d.p,at:Date.now(),conn:null});rebuild()}}
    else if(d.k==='gone'&&typeof d.peer==='string'){if(members.delete(d.peer))rebuild()}
-   else if(d.k==='e'&&typeof d.t==='string'&&typeof d.peer==='string'){deliver(d.t,d.d,d.peer)}
+   else if(d.k==='e'&&typeof d.t==='string'&&typeof d.peer==='string')deliver(d.t,d.d,d.peer);
   }
   function sendMine(now){
    const go=()=>{pT=0;if(!connected)return;
@@ -67,58 +81,118 @@
    if(now){clearTimeout(pT);go()}else if(!pT)pT=setTimeout(go,33);
   }
 
+  /* heartbeat: notice a dead link in seconds, not the half minute browsers take */
+  function tick(){
+   if(left)return;const now=Date.now();
+   const slept=now-beat>BEAT*2.5;if(slept){sleptAt=now;heard=now;for(const m of members.values())m.at=now}   // this phone was asleep: give the others a moment
+   beat=now;if(!connected)return;
+   if(isHub){bcast({k:'hb'});for(const m of [...members.values()])if(m.conn&&now-m.at>QUIET){const c=m.conn;c.drop&&c.drop();try{c.close()}catch(e){}}
+    if((slept||members.size<peak)&&now-probeAt>5000)probe()}
+   else{if(conn&&conn.open){try{conn.send({k:'hb'})}catch(e){}}if(now-heard>QUIET)lost(gen)}
+  }
+  beat=Date.now();const beatT=setInterval(tick,BEAT);
+  const bye=()=>{try{if(isHub)bcast({k:'bye'});else conn?.send({k:'bye'})}catch(e){}};
+  addEventListener('pagehide',bye);
+  const wake=()=>{if(document.visibilityState==='visible'&&!left){tick();if(connected&&!isHub&&conn&&!conn.open)lost(gen)}};
+  document.addEventListener('visibilitychange',wake);
+
   function cleanup(){
    gen++;setConn(false);
    const p=peer;peer=null;conn=null;isHub=false;
    if(p){try{p.destroy()}catch(e){}}
-   members.clear();me&&members.set(me,{p:mine,at:Date.now(),conn:null});rebuild();
+   members.clear();if(me)members.set(me,{p:mine,at:Date.now(),conn:null});rebuild();
   }
-  function lost(g){if(g!==gen||left)return;cleanup();loop()}
+  function lost(g,to){
+   if(g!==gen||left)return;const now=Date.now();
+   const slept=now-sleptAt<12000||now-beat>BEAT*2.5;      // was it us who went away? then the room is still out there: look before opening another
+   cleanup();loop(to||(slept?ALL:null));
+  }
 
-  function tryHub(){
+  function tryHub(i){
    return new Promise(res=>{
-    const g=gen;let done=false;let p;
-    try{p=new window.Peer(hubId,OPTS)}catch(e){return res(false)}
-    const t=setTimeout(()=>{if(!done){done=true;try{p.destroy()}catch(e){}res(false)}},9000);
-    p.on('open',()=>{
-     if(done)return;done=true;clearTimeout(t);
-     if(left||g!==gen){try{p.destroy()}catch(e){}return res(true)}
-     peer=p;isHub=true;me=hubId;members.clear();selfIn();
-     p.on('connection',onHubConn);
-     p.on('disconnected',()=>{if(!left&&peer===p)setTimeout(()=>{try{if(!p.destroyed)p.reconnect()}catch(e){}},1000)});
-     p.on('close',()=>lost(g));
-     setConn(true);res(true);
-    });
-    p.on('error',e=>{
-     if(!done){done=true;clearTimeout(t);try{p.destroy()}catch(_){}res(false);return}
-     if(peer===p&&['network','server-error','socket-error','socket-closed'].includes(e?.type)){/* signaling hiccup: links already made keep working */}
-    });
-   });
-  }
-  function tryClient(){
-   return new Promise(res=>{
-    const g=gen;let done=false;let p;
-    try{p=new window.Peer(OPTS)}catch(e){return res(false)}
-    const fail=()=>{if(done)return;done=true;clearTimeout(t);try{p.destroy()}catch(_){}res(false)};
-    const t=setTimeout(fail,10000);
-    p.on('error',e=>{if(!done)fail();else if(peer===p&&e?.type==='peer-unavailable')lost(g)});
+    const g=gen;let done=false,p;
+    try{p=new window.Peer(hubId(i),OPTS)}catch(e){return res('fail')}
+    const end=v=>{if(done)return;done=true;clearTimeout(t);if(v!=='ok'){try{p.destroy()}catch(_){}}res(v)};
+    const t=setTimeout(()=>end('fail'),8000);
     p.on('open',()=>{
      if(done)return;
-     const c=p.connect(hubId,{reliable:true,serialization:'json'});
-     c.on('data',d=>{if(!done&&okObj(d)&&d.k==='hello'){if(left||g!==gen){fail();return}done=true;clearTimeout(t);peer=p;conn=c;isHub=false;onClientData(d);res(true);return}if(done&&conn===c)onClientData(d)});
-     c.on('close',()=>{if(!done)fail();else lost(g)});
-     c.on('error',()=>{if(!done)fail();else lost(g)});
+     if(left||g!==gen){end('stop');return}
+     end('ok');peer=p;isHub=true;spot=i;born=Date.now();me=hubId(i)+'.'+born.toString(36);members.clear();selfIn();
+     p.on('connection',onHubConn);
+     p.on('disconnected',()=>{if(!left&&peer===p)setTimeout(()=>{try{if(!p.destroyed&&p.disconnected)p.reconnect()}catch(e){}},1000)});
+     p.on('close',()=>lost(g));
+     setConn(true);
     });
-    p.on('disconnected',()=>{if(done&&peer===p&&!left)setTimeout(()=>{try{if(!p.destroyed)p.reconnect()}catch(e){}},1000)});
+    p.on('error',e=>{
+     if(!done){end(e?.type==='unavailable-id'?'taken':'fail');return}
+     if(peer===p&&e?.type==='unavailable-id')lost(g);   // someone took this id over while the device slept
+    });
    });
   }
-  async function loop(){
-   const g=gen;
+  /* knock on several ids at once and go with the fullest room that answers */
+  function tryClient(spots,better){
+   return new Promise(res=>{
+    const g=gen;let done=false,p,none=0,step='server',best=null,pick=0;const conns=[];
+    try{p=new window.Peer(OPTS)}catch(e){return res('fail')}
+    const end=v=>{if(done)return;done=true;clearTimeout(t);clearTimeout(pick);if(v!=='ok'){try{p.destroy()}catch(_){}}res(v)};
+    const t=setTimeout(()=>end(step==='server'?'fail':'blocked'),spots.length>1?11000:7000);
+    const go=()=>{
+     if(done)return;if(left||g!==gen){end('stop');return}
+     if(better&&!better(best.d)){end('stay');return}
+     for(const c of conns)if(c!==best.c){try{c.send({k:'bye'});c.close()}catch(e){}}
+     const {c,d,q}=best;if(better){end('better');L.moved.forEach(f=>f());lost(g,[d.spot]);return}
+     end('ok');peer=p;conn=c;isHub=false;onClientData(d);q.forEach(onClientData);
+    };
+    p.on('error',e=>{
+     if(done){return}
+     if(e?.type==='peer-unavailable'){if(++none>=spots.length&&!best)end('none')}else end('fail')});
+    p.on('open',()=>{
+     if(done)return;step='link';
+     for(const i of spots){
+      const c=p.connect(hubId(i),{reliable:true,serialization:'json'});conns.push(c);let mine=null;
+      c.on('data',d=>{
+       if(done){if(conn===c)onClientData(d);return}
+       if(!okObj(d))return;
+       if(d.k==='full'){end('full');return}
+       if(d.k!=='hello'||!Array.isArray(d.all)){mine&&mine.q.push(d);return}
+       mine={c,d,q:[]};
+       if(!best||d.all.length>best.d.all.length||(d.all.length===best.d.all.length&&(d.born||0)>(best.d.born||0)))best=mine;
+       if(!pick)pick=setTimeout(go,spots.length>1?350:0)});
+      const gone=()=>{if(done){if(conn===c)lost(g)}else if(best?.c===c)best=null;else if(spots.length===1)end('blocked')};
+      c.on('close',gone);c.on('error',gone);
+     }
+    });
+    p.on('disconnected',()=>{if(done&&peer===p&&!left)setTimeout(()=>{try{if(!p.destroyed&&p.disconnected)p.reconnect()}catch(e){}},1000)});
+   });
+  }
+  /* a hub that woke up, or lost people, checks whether the room moved on without it */
+  async function probe(){
+   if(probing||!isHub)return;probing=true;probeAt=Date.now();const n=members.size;
+   const v=await tryClient(ALL.filter(i=>i!==spot),d=>isHub&&(d.all.length-1>members.size||(d.all.length-1===members.size&&(d.born||0)>born)));
+   probing=false;if(v==='none'&&Date.now()-probeAt<20000&&isHub&&members.size===n)peak=Math.max(1,members.size);
+  }
+  async function loop(first){
+   const g=gen,from=spot;let bad=0;
    for(let i=0;!left&&g===gen;i++){
-    if(await tryHub())return;
-    if(left||g!==gen)return;
-    if(await tryClient())return;
-    await sleep(Math.min(4000,600+i*500)+Math.random()*800);
+    let c='';
+    if(first||!everIn||mode==='back'&&!me||(i&&i%2===0)){   // look for the room before opening one
+     c=await tryClient(first||ALL);first=null;if(c==='ok')return;
+     if(left||g!==gen)return;
+     if(!everIn){
+      if(c==='full'){setStatus('full');return}
+      if(c==='none'){setStatus('none');return}
+      if(++bad)setStatus(navigator.onLine===false?'offline':'blocked');   // keeps trying in the background
+     }
+    }
+    if(everIn){
+     const next=(from+1+(i>>1))%ROW,h=await tryHub(next);if(h==='ok')return;
+     if(left||g!==gen)return;
+     if(h==='taken'){
+      if(mode==='create'&&!me){setStatus('taken');return}
+      c=await tryClient([next]);if(c==='ok')return;if(left||g!==gen)return;
+     }
+    }
+    await sleep(Math.min(3000,300+i*400)+Math.random()*500);
    }
   }
   loop();
@@ -126,8 +200,7 @@
   return {
    name,
    emit(topic,data){
-    if(!/^[a-z][a-z0-9_.-]{0,47}$/.test(topic))return Promise.reject({code:'invalid_argument',message:'topic'});
-    if(size(data)>4096)return Promise.reject({code:'invalid_argument',message:'too big'});
+    if(!/^[a-z][a-z0-9_.-]{0,47}$/.test(topic)||size(data)>4096)return Promise.reject({code:'invalid_argument'});
     if(!connected)return Promise.resolve();
     deliver(topic,data,me);
     if(isHub)bcast({k:'e',t:topic,d:data,peer:me});else if(conn&&conn.open){try{conn.send({k:'e',t:topic,d:data})}catch(e){}}
@@ -143,17 +216,14 @@
     sendMine(false);return Promise.resolve();
    },
    peers(){return snap},
-   onPeers(fn){const w=c=>fn(c);L.peers.add(w);setTimeout(()=>{if(L.peers.has(w))fn({peers:snap,joined:snap,left:[],updated:[]})},0);return()=>L.peers.delete(w)},
+   onPeers(fn){const w=c=>fn(c);L.peers.add(w);setTimeout(()=>{if(L.peers.has(w))fn({peers:snap})},0);return()=>L.peers.delete(w)},
    connected(){return connected},
    onConnection(fn){const w=v=>fn(v);L.conn.add(w);setTimeout(()=>{if(L.conn.has(w))fn(connected)},0);return()=>L.conn.delete(w)},
-   leave(){left=true;gen++;const p=peer;peer=null;if(p){try{p.destroy()}catch(e){}}L.peers.clear();L.conn.clear();L.topics.clear();return Promise.resolve()}
+   status(){return status},
+   onStatus(fn){const w=v=>fn(v);L.status.add(w);return()=>L.status.delete(w)},
+   onMoved(fn){L.moved.add(fn);return()=>L.moved.delete(fn)},
+   leave(){bye();left=true;gen++;clearInterval(beatT);removeEventListener('pagehide',bye);document.removeEventListener('visibilitychange',wake);const p=peer;peer=null;if(p)setTimeout(()=>{try{p.destroy()}catch(e){}},60);for(const k of ['peers','conn','status','moved','topics'])L[k].clear();return Promise.resolve()}
   };
  }
-
- const lobby={
-  peers:()=>Object.freeze([]),onPeers:()=>()=>{},presence:()=>Promise.resolve(),
-  emit:()=>Promise.resolve(),on:()=>()=>{},connected:()=>true,onConnection:()=>()=>{},
-  async join(name){if(!/^[a-z0-9][a-z0-9_.-]{0,47}$/.test(name))throw {code:'invalid_argument'};return makeRoom(name)}
- };
- window.claude={use:async n=>n==='room'&&typeof window.Peer==='function'?lobby:null};
+ window.rabiscoNet=typeof window.Peer==='function'?{join:makeRoom}:null;
 })();

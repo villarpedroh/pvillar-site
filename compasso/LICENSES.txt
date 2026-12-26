@@ -1,0 +1,8 @@
+Compasso uses these open works.
+
+Scores     MuseTrainer public domain library, https://github.com/musetrainer/library (public domain)
+Piano      Salamander Grand Piano by Alexander Holm, CC BY 3.0 (trimmed and re-encoded)
+Guitar     tonejs-instruments samples, https://github.com/nbrosowsky/tonejs-instruments, CC BY 3.0 (trimmed and re-encoded)
+Engraving  Verovio 6.5.0, https://github.com/rism-digital/verovio, LGPL 3.0 (js/verovio.js, unmodified)
+PDF        PDF.js, https://github.com/mozilla/pdf.js, Apache License 2.0 (js/pdf*.mjs, unmodified)
+Fonts      Boldonse, Familjen Grotesk, Federo, Unbounded, SIL Open Font License 1.1

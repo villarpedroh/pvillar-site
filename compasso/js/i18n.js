@@ -1,0 +1,18 @@
+const PT = {
+  'Piano': 'Piano', 'Guitar': 'Violão', 'Easy': 'Fácil', 'Intermediate': 'Intermediário', 'Hard': 'Difícil', 'Added by you': 'Suas músicas', 'Practice': 'Praticar', 'Remove': 'Remover', 'Add a song': 'Adicionar música', 'Settings': 'Ajustes', 'Back': 'Voltar',
+  'Notes': 'Notas', 'Both': 'As duas', 'Score': 'Partitura', 'Loop': 'Repetir', 'Wait for me': 'Me espera', 'Play': 'Tocar', 'Pause': 'Pausar', 'Slower': 'Mais devagar', 'Faster': 'Mais rápido', 'Left hand': 'Mão esquerda', 'Right hand': 'Mão direita',
+  'Strum': 'Batida', 'Fingerstyle': 'Dedilhado', 'bars': 'compassos', 'Bar': 'Compasso', 'Position in the song': 'Posição na música',
+  'Listening': 'Ouvindo', 'Tap the keys to go on': 'Toque nas teclas para seguir', 'Tap to go on': 'Toque para seguir', 'Turn your phone sideways to play': 'Vire o celular de lado para tocar',
+  'The microphone is not available here. Tap the keys instead, or open Compasso in Safari.': 'O microfone não está disponível aqui. Toque nas teclas, ou abra o Compasso no Safari.',
+  'Drawing the score': 'Desenhando a partitura', 'The score could not be drawn.': 'Não foi possível desenhar a partitura.', 'The song could not be opened.': 'Não foi possível abrir a música.',
+  'Paste a guitar tab or chords': 'Cole uma tablatura ou cifra', 'Paste here': 'Cole aqui', 'Or add sheet music': 'Ou adicione uma partitura', 'Camera': 'Câmera', 'Photos': 'Fotos', 'Files': 'Arquivos', 'Files can be PDF, MusicXML or MIDI.': 'Arquivos podem ser PDF, MusicXML ou MIDI.',
+  'Add': 'Adicionar', 'Read 1 page': 'Ler 1 página', 'Read {n} pages': 'Ler {n} páginas', 'Reading page {i} of {n}': 'Lendo a página {i} de {n}', 'Name': 'Nome', 'Check the notes': 'Confira as notas', 'Tap a note that looks wrong, then move it.': 'Toque numa nota errada e mova.', 'Your photo': 'Sua foto', 'What was read': 'O que foi lido', 'Lower': 'Descer', 'Higher': 'Subir', 'Delete': 'Apagar', 'Save song': 'Salvar música', 'New song': 'Nova música',
+  'Links are not connected yet. Download the file, or take a photo of the page.': 'Links ainda não funcionam. Baixe o arquivo ou tire uma foto da página.', 'No chords or tab found in that text.': 'Não achei cifra nem tablatura nesse texto.', 'That file could not be read.': 'Não foi possível ler esse arquivo.', 'Photos can be read only when Compasso is open on claude.ai.': 'Por enquanto, fotos só são lidas com o Compasso aberto no claude.ai.', 'The page could not be read. Try a flatter, brighter photo.': 'Não consegui ler a página. Tente uma foto mais reta e clara.', 'Song saved': 'Música salva', 'Song removed': 'Música removida', 'Remove page': 'Remover página',
+  'Language': 'Idioma', 'Lettering': 'Letra', 'Bold': 'Forte', 'Deco': 'Déco', 'Wide': 'Larga', 'Your font': 'Sua fonte', 'Add a font file': 'Adicionar fonte', 'Finger numbers': 'Números dos dedos', 'Note names': 'Nomes das notas', 'Metronome': 'Metrônomo', 'Play my part too': 'Tocar também a minha parte', 'Easier chord shapes': 'Acordes facilitados', 'Sound': 'Som', 'That font could not be loaded.': 'Não foi possível carregar essa fonte.',
+  'Finger numbers are suggestions unless the score has its own.': 'Os dedos são sugestões, a não ser que a partitura traga os seus.', 'Credits': 'Créditos',
+};
+export let lang = 'en';
+export const setLang = (l) => { lang = l; document.documentElement.lang = l === 'pt' ? 'pt-BR' : 'en'; };
+export const T = (s, v) => { let o = lang === 'pt' ? PT[s] ?? s : s; if (v) for (const k in v) o = o.replace(`{${k}}`, v[k]); return o; };
+const SOL = { C: 'Dó', D: 'Ré', E: 'Mi', F: 'Fá', G: 'Sol', A: 'Lá', B: 'Si' };
+export const noteName = (n) => lang === 'pt' ? n.replace(/^[A-G]/, (c) => SOL[c]) : n;

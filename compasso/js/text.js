@@ -2,10 +2,11 @@
 import { readChord } from './chords.js';
 export function readText(src) {
   const pg = /^\s*Compasso page: (.*)$/m.exec(src); if (pg) { const r = readText(src.replace(pg[0], '')); return r && { ...r, ...pageTitle(pg[1]) }; }
+  const sm = /\b(\d{2,3})\s*bpm\b|\b(?:bpm|tempo)\s*[:=]?\s*(\d{2,3})\b/i.exec(src), said = sm && +(sm[1] || sm[2]) >= 40 && +(sm[1] || sm[2]) <= 220 ? +(sm[1] || sm[2]) : 0;
   const lines = src.replace(/\r/g, '').replace(/\u00a0/g, ' ').split('\n');
   // a song sheet may hold a short tab for its intro: it is still a chord page when most chords sit over words
   const only = (l) => { const t = l.trim().split(/\s+/); return t[0] && t.every((x) => readChord(x.replace(/^\(|\)$/g, '')) || readChord(x)); };
-  const sung = lines.filter((l, i) => only(l) && /\p{Ll}{2}/u.test(lines[i + 1] || '') && !/-{3}/.test(lines[i + 1])).length, tab = sung < 5 && readTab(lines); if (tab) return { inst: 'guitar', beats: 4, bpm: 80, tab };
+  const sung = lines.filter((l, i) => only(l) && /\p{Ll}{2}/u.test(lines[i + 1] || '') && !/-{3}/.test(lines[i + 1])).length, tab = sung < 5 && readTab(lines); if (tab) return { inst: 'guitar', beats: 4, bpm: said || 80, ...(said ? { said: 1 } : {}), tab };
   const bars = []; let beats = 4, barred = false; const cap = /\bcapo\D{0,14}(\d{1,2})/i.exec(src), capo = cap ? Math.min(11, +cap[1]) : 0;
   // chord pages often open with "Title Chords by Artist"
   const hd = /^\s*(.{1,80}?)\s+(?:chords|tabs?|cifra)\s+by\s+(.{1,60}?)\s*$/im.exec(lines.slice(0, 12).join('\n')); const tm = /\b([2346])\s*\/\s*([48])\b/.exec(src); if (tm) beats = tm[2] === '8' ? +tm[1] / 2 : +tm[1]; if (/\b6\s*\/\s*8\b/.test(src)) beats = 3;
@@ -27,7 +28,7 @@ export function readText(src) {
   }
   while (lw.length && lw[0].every((x) => x[0] == null)) lw.shift(); // titles and menus above the song
   const ly = settle(lw);
-  return bars.length ? { inst: 'guitar', beats, bpm: 84, st: beats === 3 ? 'slow3' : 'slow4', c: bars.join(' '), ...(ly.length ? { lw: ly } : {}), ...(capo ? { capo } : {}), ...(hd ? { t: hd[1].trim(), by: hd[2].trim() } : {}), barred } : null;
+  return bars.length ? { inst: 'guitar', beats, bpm: said || 84, ...(said ? { said: 1 } : {}), st: beats === 3 ? 'slow3' : 'slow4', c: bars.join(' '), ...(ly.length ? { lw: ly } : {}), ...(capo ? { capo } : {}), ...(hd ? { t: hd[1].trim(), by: hd[2].trim() } : {}), barred } : null;
 }
 // "Song - Artist - Site", "Song Chords by Artist", "Song - Site (chords)"
 export function pageTitle(s) {
@@ -56,3 +57,5 @@ export function spread(chords, n) {
   const beats = n % 3 ? 4 : 3, out = []; if (n === 2) for (let i = 0; i < chords.length; i += 2) out.push(chords.slice(i, i + 2).join(':')); else for (const c of chords) for (let k = 0; k < n / beats; k++) out.push(c);
   return { beats, st: beats === 3 ? 'slow3' : 'slow4', c: out.join(' ') };
 }
+// The recording's length says how long each chord really lasts. Pages often leave out repeats, so lean to the shorter answer.
+export function lasts(count, bpm, dur, waltz) { const e = dur * bpm / 60 / count; if (count < 12 || !(e > 1.6 && e < 18)) return 0; return (waltz ? [3, 6, 12] : [2, 4, 8, 12]).filter((n) => n <= e * 1.15).at(-1) || (waltz ? 3 : 2); }

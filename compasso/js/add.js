@@ -10,7 +10,7 @@ import { compile } from './guitar.js';
 import { asKeys } from './keys.js';
 import { songForm } from './edit.js';
 import { ASK } from './ask.js';
-import { readLink, readPage } from './link.js';
+import { readLink, readPage, findTempo } from './link.js';
 import { setup } from './grab.js';
 import * as A from './audio.js';
 const uid = () => 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), bare = (n) => n.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
@@ -18,7 +18,7 @@ const uid = () => 'u' + Date.now().toString(36) + Math.random().toString(36).sli
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, pitch = (s) => { const m = /^([A-G])(##|bb|[#b♯♭])?(-?\d)$/.exec(String(s).trim()); if (!m) return null; const a = { '#': 1, '♯': 1, b: -1, '♭': -1, '##': 2, bb: -2 }[m[2]] || 0, v = 12 * (+m[3] + 1) + PC[m[1]] + a; return v >= 21 && v <= 108 ? v : null; };
 export function fromPages(pages) {
   const h = pages[0], beats = +h.time?.[0] || 4, unit = +h.time?.[1] || 4, hand = (a) => (Array.isArray(a) ? a : []).map((e) => Array.isArray(e) ? { p: String(e[0]).split('+').map(pitch).filter((x) => x != null), d: Math.min(16, Math.max(0.0625, +e[1] || 1)) } : null).filter(Boolean);
-  return { title: h.title || '', by: h.composer || '', bpm: +h.tempo || 80, fifths: Math.max(-7, Math.min(7, +h.key || 0)), beats: Math.max(1, Math.min(16, beats)), unit: [1, 2, 4, 8, 16].includes(unit) ? unit : 4, bars: pages.flatMap((p) => (p.bars || []).map((b) => ({ r: hand(b.r), l: hand(b.l) }))) };
+  return { title: h.title || '', by: h.composer || '', bpm: +h.tempo || 80, said: +h.tempo > 0, fifths: Math.max(-7, Math.min(7, +h.key || 0)), beats: Math.max(1, Math.min(16, beats)), unit: [1, 2, 4, 8, 16].includes(unit) ? unit : 4, bars: pages.flatMap((p) => (p.bars || []).map((b) => ({ r: hand(b.r), l: hand(b.l) }))) };
 }
 async function shrink(src, max = 2000) { const bmp = src instanceof HTMLCanvasElement ? src : await createImageBitmap(src, { imageOrientation: 'from-image' }), k = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); return new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.9)); }
 async function pdfPages(file) { const P = await import('./pdf.min.mjs'); P.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.min.mjs', import.meta.url).href; const d = await P.getDocument({ data: await file.arrayBuffer() }).promise, out = []; for (let i = 1; i <= Math.min(d.numPages, 12); i++) { const pg = await d.getPage(i), v = pg.getViewport({ scale: 2000 / Math.max(...pg.view.slice(2)) }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: v }).promise; out.push(await shrink(c)); } return out; }
@@ -39,7 +39,7 @@ export function add(close, open) {
     for (const f of files) {
       try {
         const n = f.name.toLowerCase();
-        if (/\.(mid|midi)$/.test(n)) { const d = readMidi(await f.arrayBuffer()); d.title = bare(f.name); return finish(toMusicXML(d), d.title, '', d.bpm); }
+        if (/\.(mid|midi)$/.test(n)) { const d = readMidi(await f.arrayBuffer()); d.title = bare(f.name); return finish(toMusicXML(d), d.title, '', d.bpm, d.said); }
         if (/\.mxl$/.test(n)) { const x = await unzip(await f.arrayBuffer()), s = parseMusicXML(x); return finish(x, s.title || bare(f.name), s.by); }
         if (/\.(musicxml|xml)$/.test(n)) { const x = await textOf(f), s = parseMusicXML(x); return finish(x, s.title || bare(f.name), s.by); }
         if (/\.txt$/.test(n)) { text.value = await textOf(f); btn(); continue; }
@@ -47,7 +47,8 @@ export function add(close, open) {
       } catch (e) { console.warn(e); toast(T('That file could not be read.')); }
     } show();
   }
-  async function finish(xml, t, by, bpm) { const s = parseMusicXML(xml); if (!s.notes.length) throw new Error('empty'); const o = { id: uid(), at: Date.now(), inst: 'piano', t: t || T('New song'), by: by || '', xml, bpm: bpm || null }; S.inst = 'piano'; S.sel.piano = o.id; save(); await putSong(o); toast(T('Song saved')); open(o); }
+  async function finish(xml, t, by, bpm, said = /<sound[^>]*\btempo=/.test(xml)) { const s = parseMusicXML(xml); if (!s.notes.length) throw new Error('empty');
+    if (!said && t && by) { const was = go.textContent; if (go.isConnected) go.textContent = T('Looking up the original'); const r = await Promise.race([findTempo(t, by), new Promise((k) => setTimeout(k, 12000, null))]); go.textContent = was; if (r) { const z = s.bars.at(-1), e = r.dur ? (z.s + z.d) / r.dur * 60 / r.bpm : 1; bpm = Math.round(r.bpm * (e < 0.62 ? 0.5 : e > 1.62 ? 2 : 1)); } } const o = { id: uid(), at: Date.now(), inst: 'piano', t: t || T('New song'), by: by || '', xml, bpm: bpm || null }; S.inst = 'piano'; S.sel.piano = o.id; save(); await putSong(o); toast(T('Song saved')); open(o); }
   async function run() {
     A.wake(); if (shots.length) return read(); const v = text.value.trim();
     const url = /https?:\/\/\S+/i.exec(v); if (url && v.length - url[0].length < 90) return link(url[0]);
@@ -67,8 +68,8 @@ export function add(close, open) {
   }
   function name(o) {
     const list = o.c ? o.c.split(/[\s:]+/) : null, raw = list && !o.barred; delete o.barred;
-    box.replaceChildren(back(), ...songForm({ t: o.t, by: o.by, bpm: o.bpm, capo: o.capo || 0, chords: list, n: raw ? o.beats === 3 ? 3 : 4 : null }, { title: 'Name', note: 'Chord pages do not say how long each chord lasts, so this is a starting point.', done: async (f) => {
-      Object.assign(o, { t: f.t, by: f.by, bpm: f.bpm }); if (f.capo) o.capo = f.capo; else delete o.capo; if (raw) { Object.assign(o, spread(list, f.n)); o.n = f.n; }
+    box.replaceChildren(back(), ...songForm({ t: o.t, by: o.by, bpm: o.bpm, said: o.said, capo: o.capo || 0, chords: list, n: raw ? o.beats === 3 ? 3 : 4 : null }, { title: 'Name', look: 'auto', note: 'Chord pages do not say how long each chord lasts, so this is a starting point.', done: async (f) => {
+      delete o.said; Object.assign(o, { t: f.t, by: f.by, bpm: f.bpm }); if (f.capo) o.capo = f.capo; else delete o.capo; if (raw) { Object.assign(o, spread(list, f.n)); o.n = f.n; }
       if (o.lw) { o.ly = timed(o.lw, raw ? list.map((_, i) => i * f.n) : compile(o).ch.map((c) => c.s), list); delete o.lw; }
       if (S.inst === 'piano') S.inst = S.kb === 'keys' ? 'keys' : 'guitar'; const kb = S.inst === 'keys'; S.sel.guitar = o.id; save(); await putSong(o); toast(T('Song saved')); open(kb ? asKeys(o) : o);
     } })); root.scrollTo(0, 0);
@@ -84,7 +85,7 @@ export function add(close, open) {
     const dn = el('button', { cls: 'opt', type: 'button', onclick: mv(-1) }, T('Lower')), up = el('button', { cls: 'opt', type: 'button', onclick: mv(1) }, T('Higher')), rm = el('button', { cls: 'opt', type: 'button', onclick: mv(0) }, T('Delete')); let sel = null, n = 0, hits = [];
     // tap near a note: small noteheads are hard to hit with a finger
     view.addEventListener('click', (e) => { let b = null, d = 34; for (const h of hits) { const r = (h[0].querySelector('.notehead') || h[0]).getBoundingClientRect(), v = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY); if (v < d) { d = v; b = h; } } if (!b) return; A.wake(); sel = b[1]; view.querySelectorAll('.sel').forEach((x) => x.classList.remove('sel')); b[0].classList.add('sel'); [dn, up, rm].forEach((q) => { q.disabled = false; }); const m = sel.e.p[sel.i]; A.warm('p', [m]).then(() => A.hit('p', m, 0, 0.6)); });
-    box.replaceChildren(back(), el('h1', { cls: 'show' }, T('Check the notes')), nm, el('h2', {}, T('Your photo')), el('div', { cls: 'pic' }, shots.map((s) => el('img', { src: s.url, alt: T('Your photo') }))), el('h2', {}, T('What was read')), el('p', { cls: 's' }, T('Tap a note that looks wrong, then move it.')), view, el('div', { cls: 'ed' }, dn, rm, up), el('button', { cls: 'pill wide', type: 'button', onclick: async () => { D.title = nm.value.trim() || T('New song'); try { await finish(toMusicXML(D), D.title, D.by, D.bpm); } catch { toast(T('The song could not be opened.')); } } }, T('Save song')));
+    box.replaceChildren(back(), el('h1', { cls: 'show' }, T('Check the notes')), nm, el('h2', {}, T('Your photo')), el('div', { cls: 'pic' }, shots.map((s) => el('img', { src: s.url, alt: T('Your photo') }))), el('h2', {}, T('What was read')), el('p', { cls: 's' }, T('Tap a note that looks wrong, then move it.')), view, el('div', { cls: 'ed' }, dn, rm, up), el('button', { cls: 'pill wide', type: 'button', onclick: async () => { D.title = nm.value.trim() || T('New song'); try { await finish(toMusicXML(D), D.title, D.by, D.bpm, D.said); } catch { toast(T('The song could not be opened.')); } } }, T('Save song')));
     async function draw() {
       [dn, up, rm].forEach((b) => { b.disabled = !sel; }); const k = ++n, r = await engrave(toMusicXML(D), Math.max(320, view.clientWidth), 40).catch(() => null); if (!r || k !== n) return; view.innerHTML = r.svg; hits = [];
       // each engraved bar holds its notes in the order they were written: match them back to the data

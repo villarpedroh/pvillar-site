@@ -15,7 +15,7 @@ export function readMidi(buf) {
   const avg = (a) => a.reduce((x, n) => x + n.m, 0) / a.length; let R, L;
   if (tr.length === 2) [R, L] = avg(tr[0]) >= avg(tr[1]) ? tr : [tr[1], tr[0]];
   else { R = []; L = []; const all = tr.flat().sort((a, b) => a.s - b.s); let sp = 60; for (const n of all) { const near = all.filter((x) => Math.abs(x.s - n.s) < 1).map((x) => x.m), hi = Math.max(...near), lo = Math.min(...near); sp = sp * 0.6 + (hi - lo > 14 ? (hi + lo) / 2 : 60) * 0.4; (n.m >= sp ? R : L).push(n); } }
-  return fromNotes(R, L, { title: name, bpm: Math.round(bpm || 100), beats, unit, fifths });
+  return Object.assign(fromNotes(R, L, { title: name, bpm: Math.round(bpm || 120), beats, unit, fifths }), { said: !!bpm });
 }
 // two hands of loose notes -> bars of chords on a sensible rhythmic grid
 export function fromNotes(R, L, o) {

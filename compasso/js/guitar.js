@@ -70,7 +70,7 @@ export function guitar(song, close) {
     if (S.mine && !wait) ev.forEach((e, i) => { if (e.s <= sched || e.s > q) return; const at = c + Math.max(0, (e.s - t) / v), nx = ev[i + 1]; sounds(e).forEach(([st, m], k) => { let d = 2.2; if (e.n) { const again = ev.find((x) => x.s > e.s && x.n?.some((y) => y[0] === st)); d = Math.min(2.6, ((again ? again.s : len) - e.s) / v); } else d = Math.min(2, ((nx ? nx.s : len) - e.s) / v + 0.05); A.hit('g', m, at + (e.dir ? k * 0.013 : 0), d, e.dir === 'u' ? 0.34 : e.dir ? 0.46 : 0.75); }); });
     if (S.click && !wait) for (let s = Math.ceil(sched + 1e-3); s <= q; s++) A.tick(c + Math.max(0, (s - t) / v), s % song.beats === 0); sched = q;
   }
-  function ui() { ms.forEach((m) => m.setAttribute('aria-pressed', m.k === mode)); F.ui({ on, looping: loop, waiting: wait, speed: sp }); }
+  function ui() { ms.forEach((m) => m.setAttribute('aria-pressed', m.k === mode)); F.ui({ on, looping: loop, waiting: wait, speed: sp, bpm: song.bpm }); }
   // ---- drawing
   function draw() {
     const [x, w, h] = fit(stage.firstChild); if (!w || !h) return; x.clearRect(0, 0, w, h); const nm = w < 620, tiny = h < 270;

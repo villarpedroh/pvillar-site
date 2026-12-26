@@ -118,7 +118,7 @@ export function piano(song, close, redo) {
     x.fillStyle = '#fff'; x.fillRect(Math.min(w - 2, X(t)), 0, 2, h); map.setAttribute('aria-valuenow', Math.max(1, song.bars.findLastIndex((q) => q.s <= t + 0.01) + 1));
   }
   function ui() {
-    vk.forEach((v, i) => views[i].setAttribute('aria-pressed', v === view)); hl.setAttribute('aria-pressed', hand !== 'R'); hr.setAttribute('aria-pressed', hand !== 'L'); F.ui({ on, looping: loop, waiting: wait, speed: sp });
+    vk.forEach((v, i) => views[i].setAttribute('aria-pressed', v === view)); hl.setAttribute('aria-pressed', hand !== 'R'); hr.setAttribute('aria-pressed', hand !== 'L'); F.ui({ on, looping: loop, waiting: wait, speed: sp, bpm: med });
   }
   function lay() {
     view = upright() ? 'score' : want; hint.hidden = !upright(); F.lay(); const H = body.clientHeight, W = body.clientWidth; if (!H) return; const full = view === 'score', strip = view === 'both'; sheetBox.hidden = !full && !strip; sheetBox.classList.toggle('full', full); if (sing && !C) sing.root.hidden = full || strip; fall.hidden = keys.hidden = full; say.style.top = 'auto'; say.style.bottom = full ? '26px' : keys.clientHeight + 14 + 'px'; sheetBox.style.height = strip ? Math.round(Math.min(270, H * 0.31)) + 'px' : '';

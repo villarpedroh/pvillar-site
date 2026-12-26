@@ -7,6 +7,7 @@ import { readText, spread } from './text.js';
 import { engrave } from './sheet.js';
 import { ASK } from './ask.js';
 import { readLink, readPage } from './link.js';
+import { setup } from './grab.js';
 import * as A from './audio.js';
 const uid = () => 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), bare = (n) => n.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
 
@@ -26,7 +27,7 @@ const textOf = async (f) => { const b = await f.arrayBuffer(), u = new Uint8Arra
 export function add(close, open) {
   let shots = [], busy = false, stop = null; const root = el('div', { cls: 'scr over' }), box = el('div', { cls: 'in1' }); root.append(box);
   const back = () => el('button', { cls: 'ic bk', type: 'button', 'aria-label': T('Back'), svg: I.back, onclick: () => { stop?.abort(); close(); } });
-  const text = el('textarea', { id: 'paste', placeholder: T('Paste here'), spellcheck: 'false', autocapitalize: 'off', oninput: () => btn() }), thumbs = el('div', { cls: 'th' }), go = el('button', { cls: 'pill wide', type: 'button', onclick: run });
+  const text = el('textarea', { id: 'paste', placeholder: T('Paste here'), spellcheck: 'false', autocapitalize: 'off', oninput: () => btn() }), thumbs = el('div', { cls: 'th' }), note = el('div', { cls: 'note', role: 'status' }), go = el('button', { cls: 'pill wide', type: 'button', onclick: run });
   const pick = (label, icon, at) => el('label', {}, el('span', { svg: icon }), T(label), el('input', { type: 'file', 'aria-label': T(label), ...at, onchange: (e) => { take([...e.target.files]); e.target.value = ''; } }));
   function btn() { const n = shots.length; go.disabled = busy || (!n && text.value.trim().length < 2); if (!busy) go.textContent = n ? n === 1 ? T('Read 1 page') : T('Read {n} pages', { n }) : T('Add'); }
   function show() { thumbs.replaceChildren(...shots.map((s, i) => el('button', { type: 'button', 'aria-label': T('Remove page'), onclick: () => { shots.splice(i, 1); show(); } }, el('img', { src: s.url, alt: '' })))); btn(); }
@@ -48,13 +49,17 @@ export function add(close, open) {
     const url = /https?:\/\/\S+/i.exec(v); if (url && v.length - url[0].length < 90) return link(url[0]);
     const g = readText(text.value); if (!g) return toast(T('No chords or tab found in that text.')); name({ id: uid(), at: Date.now(), t: '', by: '', ...g });
   }
+  // reading the clipboard needs a tap, and the phone may ask first
+  async function paste() { let v = ''; try { v = await navigator.clipboard.readText(); } catch { /* not allowed here */ } if (!v.trim()) { text.focus(); return toast(T('Hold your finger in the box and choose Paste.')); } text.value = v; note.replaceChildren(); btn(); if (!shots.length) run(); }
+  function refused(url) { let h = ''; try { h = new URL(url).hostname.replace(/^www\./, ''); } catch { /* shown without a name */ } text.value = ''; btn(); note.replaceChildren(el('p', {}, T('{site} does not let apps open its pages.', { site: h })), el('p', { cls: 's' }, T('Go to the song in Safari, choose Compasso from your bookmarks, then come back and tap Paste.')), el('button', { cls: 'u lk', type: 'button', onclick: help }, el('span', {}, T('Set up the bookmark')))); }
+  function help() { const keep = [...box.childNodes]; root.replaceChildren(setup(() => { root.replaceChildren(box); box.replaceChildren(...keep); })); root.scrollTo(0, 0); }
   async function link(url) {
     busy = true; stop = new AbortController(); btn(); go.textContent = T('Opening the link');
     try {
       const r = await readLink(url, stop.signal); busy = false; btn();
       if (r.kind === 'guitar') { const { kind, ...g } = r; return name({ id: uid(), at: Date.now(), t: '', by: '', ...g }); }
       return take([new File([Uint8Array.from(atob(r.b64), (c) => c.charCodeAt(0))], r.name, { type: r.type })]);
-    } catch (e) { busy = false; btn(); if (e?.name !== 'AbortError') toast(T(e.say || 'The link could not be opened. Copy the chords or tab from the page and paste the text here.')); }
+    } catch (e) { busy = false; btn(); if (e?.blocked) return refused(url); if (e?.name !== 'AbortError') toast(T(e.say || 'The link could not be opened. Copy the chords or tab from the page and paste the text here.')); }
   }
   function name(o) {
     const f = el('input', { cls: 'fld', id: 'nm', value: o.t, placeholder: T('New song'), autocomplete: 'off', 'aria-label': T('Name') }), raw = o.c && !o.barred ? o.c.split(' ') : null; let n = o.beats === 3 ? 3 : 4; delete o.barred;
@@ -85,6 +90,6 @@ export function add(close, open) {
       view.querySelectorAll('g.measure').forEach((m, bi) => { const st = [...m.children].filter((c) => c.classList.contains('staff')); ['r', 'l'].forEach((h, si) => { const src = []; let left = D.beats * 4 / D.unit; for (const e of D.bars[bi]?.[h] || []) { if (left < 0.06) break; left -= e.d; [...new Set(e.p)].sort((a, b) => a - b).forEach((p) => src.push({ e, i: e.p.indexOf(p), p })); } let at = 0; const gs = [...(st[si]?.querySelectorAll('g.note') || [])]; gs.forEach((g, gi) => { const s = src[Math.min(src.length - 1, gs.length === src.length ? gi : Math.floor(gi * src.length / gs.length))]; if (!s) return; hits.push([g, s]); if (sel && s.e === sel.e && s.i === sel.i) g.classList.add('sel'); at++; }); }); });
     } root.scrollTo(0, 0); draw();
   }
-  box.append(back(), el('h1', { cls: 'show' }, T('Add a song')), el('h2', { style: 'padding-top:0' }, el('label', { for: 'paste' }, T('Paste a link, chords or a tab'))), text, el('h2', {}, T('Or add sheet music')), el('div', { cls: 'three' }, pick('Camera', I.cam, { accept: 'image/*', capture: 'environment' }), pick('Photos', I.pic, { accept: 'image/*', multiple: true }), pick('Files', I.file, { multiple: true })), el('p', { cls: 's', style: 'padding-top:10px' }, T('Files can be PDF, MusicXML or MIDI.')), thumbs, go); btn();
+  box.append(back(), el('h1', { cls: 'show' }, T('Add a song')), el('div', { cls: 'hp' }, el('h2', {}, el('label', { for: 'paste' }, T('Paste a link, chords or a tab'))), el('button', { cls: 'pb', type: 'button', onclick: paste }, T('Paste'))), text, note, el('h2', {}, T('Or add sheet music')), el('div', { cls: 'three' }, pick('Camera', I.cam, { accept: 'image/*', capture: 'environment' }), pick('Photos', I.pic, { accept: 'image/*', multiple: true }), pick('Files', I.file, { multiple: true })), el('p', { cls: 's', style: 'padding-top:10px' }, T('Files can be PDF, MusicXML or MIDI.')), thumbs, go, el('button', { cls: 'u lk', type: 'button', onclick: help }, el('span', {}, T('A site will not open?')))); btn();
   return { root, stop() { stop?.abort(); }, take, check };
 }

@@ -6,7 +6,7 @@ const fail = (say) => Object.assign(new Error(say || 'link'), { say });
 async function call(body, signal) {
   if (!API) throw fail(); if (navigator.onLine === false) throw fail('Links need an internet connection.');
   const r = await fetch(API + ('page' in body ? 'page' : 'song'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal }), d = await r.json().catch(() => ({}));
-  if (!r.ok) throw fail(SAY[d.error]); return d;
+  if (!r.ok) throw Object.assign(fail(SAY[d.error]), { blocked: d.error === 'blocked' }); return d;
 }
 export const readLink = (url, signal) => call({ url }, signal);
 // one page of sheet music, read by the same server; needs the access code from Settings

@@ -23,7 +23,7 @@ export function drawShape(name, w = 92) { // small standing chord chart
 
 export function guitar(song, close) {
   const P = songPrefs(song.id), M = compile(song), len = M.len, tab = !!M.tab;
-  let t = Math.min(P.t || 0, len - 0.1), on = false, raf = 0, last = 0, sp = P.sp || 70, mode = tab ? 'pick' : P.mode || 'strum', loop = P.loopOn ? P.loop : null, wait = false, hold = null, sched = t - 1e-4, dead = false, lead = 0, flash = 0, passed = -1, lock = null, slide = 0;
+  let t = Math.min(P.t || 0, len - 0.1), on = false, raf = 0, last = 0, sp = 100, mode = tab ? 'pick' : P.mode || 'strum', loop = P.loopOn ? P.loop : null, wait = false, hold = null, sched = t - 1e-4, dead = false, lead = 0, flash = 0, passed = -1, lock = null, slide = 0;
   // everything the hands do, for the current mode
   let ev = []; const pat = STRUM[song.st] || (song.beats === 3 ? STRUM.slow3 : STRUM.slow4);
   const sh = (c) => shape(c.name, S.easy) || { name: c.name, f: [-1, -1, -1, -1, -1, -1], g: [0, 0, 0, 0, 0, 0], base: 0, none: 1 };
@@ -38,7 +38,7 @@ export function guitar(song, close) {
   plan();
 
   const b = (cls, label, f, at) => el('button', { cls, type: 'button', onclick: f, ...at }, el('span', {}, label)), ms = tab ? [] : [['strum', 'Strum'], ['pick', 'Fingerstyle']].map(([k, l]) => { const x = b('u', T(l), () => { mode = P.mode = k; if (hold) release(); plan(); save(); ui(); draw(); if (wait) A.openMic(k === 'strum' ? 'chord' : 'note'); }); x.k = k; return x; });
-  const out = el('output', {}), bump = (d) => () => { sp = P.sp = Math.max(20, Math.min(130, sp + d)); save(); ui(); };
+  const out = el('output', {}), bump = (d) => () => { sp = Math.max(20, Math.min(130, sp + d)); save(); ui(); };
   const lp = b('u', T('Loop'), () => { if (loop) { loop = null; P.loopOn = false; } else { const i = Math.floor(t / song.beats); loop = P.loop || [i * song.beats, Math.min(len, (i + 4) * song.beats)]; P.loop = loop; P.loopOn = true; if (t < loop[0] || t >= loop[1]) seek(loop[0]); } save(); ui(); draw(); });
   const wt = b('u', T('Wait for me'), async () => { if (wait) { wait = false; A.closeMic(); if (hold) release(); ui(); return; } A.wake(); wait = true; ui(); const ok = await A.openMic(mode === 'strum' ? 'chord' : 'note'); if (dead) { A.closeMic(); return; } if (!ok) toast(T('The microphone is not available here. Tap the keys instead, or open Compasso in Safari.')); if (!on) toggle(); });
   const pl = el('button', { cls: 'play', type: 'button', onclick: () => toggle() }), nowB = el('b', { cls: 'show' }), nowI = el('i', { cls: 'show' }), map = el('div', { cls: 'map', role: 'slider', tabindex: 0, 'aria-label': T('Position in the song'), 'aria-valuemin': 1, 'aria-valuemax': M.bars.length }, el('canvas')), stage = el('div', { cls: 'gt' }, el('canvas')), say = el('div', { cls: 'say', hidden: true, style: 'top:8px;left:auto;right:16px;transform:none' }, el('i'), el('span')); stage.append(say);

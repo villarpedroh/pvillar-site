@@ -8,7 +8,7 @@ const isB = (m) => [1, 3, 6, 8, 10].includes(m % 12), HUE = { R: ['#fff3dc', '#f
 
 export function piano(song, close) {
   const P = songPrefs(song.id), len = song.bars.at(-1).s + song.bars.at(-1).d, notes = song.notes, main = notes.filter((n) => !n.g);
-  let t = Math.min(P.t || 0, len - 1), on = false, raf = 0, last = 0, hand = P.hand || 'B', sp = P.sp || 75, loop = P.loopOn ? P.loop : null, wait = false, hold = null, vis = '', need = new Set(), passed = -1, sched = 0, flash = {}, dead = false;
+  let t = Math.min(P.t || 0, len - 1), on = false, raf = 0, last = 0, hand = P.hand || 'B', sp = 100, loop = P.loopOn ? P.loop : null, wait = false, hold = null, vis = '', need = new Set(), passed = -1, sched = 0, flash = {}, dead = false;
   const small = Math.min(innerWidth, innerHeight) < 560; let view = P.view || (small ? 'notes' : 'both');
   // tempo
   const tp = song.bpm ? [{ s: 0, bpm: song.bpm }] : song.tempos, bpmAt = (q) => { let b = tp[0].bpm; for (const x of tp) { if (x.s > q + 1e-6) break; b = x.bpm; } return Math.min(240, Math.max(24, b)); };
@@ -27,7 +27,7 @@ export function piano(song, close) {
   const hl = b('hand l', T('Left hand')[0] === 'M' ? 'E' : 'L', () => setHand('L'), { 'aria-label': T('Left hand') }), hr = b('hand', T('Right hand')[0] === 'M' ? 'D' : 'R', () => setHand('R'), { 'aria-label': T('Right hand') });
   const out = el('output', {}), lp = b('u', T('Loop'), () => { if (loop) { loop = null; P.loopOn = false; } else { loop = P.loop || defLoop(); P.loop = loop; P.loopOn = true; if (t < loop[0] || t >= loop[1]) seek(loop[0]); } save(); ui(); drawMap(); });
   const wt = b('u', T('Wait for me'), toggleWait), pl = el('button', { cls: 'play', type: 'button', onclick: () => toggle() });
-  const bump = (d) => () => { sp = P.sp = Math.max(20, Math.min(130, sp + d)); save(); ui(); };
+  const bump = (d) => () => { sp = Math.max(20, Math.min(130, sp + d)); save(); ui(); };
   const map = el('div', { cls: 'map', role: 'slider', tabindex: 0, 'aria-label': T('Position in the song'), 'aria-valuemin': 1, 'aria-valuemax': song.bars.length }, el('canvas')), sheetBox = el('div', { cls: 'sheet' }), busy = el('div', { cls: 'busy' }, T('Drawing the score')), fall = el('div', { cls: 'fall' }, el('canvas')), keys = el('div', { cls: 'keys' }, el('canvas'));
   const say = el('div', { cls: 'say', hidden: true }, el('i'), el('span'));
   const words = linesOf(song), sing = words && band(words);

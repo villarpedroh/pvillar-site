@@ -46,7 +46,7 @@ export function add(close, open) {
       } catch (e) { console.warn(e); toast(T('That file could not be read.')); }
     } show();
   }
-  async function finish(xml, t, by, bpm) { const s = parseMusicXML(xml); if (!s.notes.length) throw new Error('empty'); const o = { id: uid(), at: Date.now(), inst: 'piano', t: t || T('New song'), by: by || '', xml, bpm: bpm || null }; await putSong(o); toast(T('Song saved')); open(o); }
+  async function finish(xml, t, by, bpm) { const s = parseMusicXML(xml); if (!s.notes.length) throw new Error('empty'); const o = { id: uid(), at: Date.now(), inst: 'piano', t: t || T('New song'), by: by || '', xml, bpm: bpm || null }; S.inst = 'piano'; S.sel.piano = o.id; save(); await putSong(o); toast(T('Song saved')); open(o); }
   async function run() {
     A.wake(); if (shots.length) return read(); const v = text.value.trim();
     const url = /https?:\/\/\S+/i.exec(v); if (url && v.length - url[0].length < 90) return link(url[0]);
@@ -73,7 +73,7 @@ export function add(close, open) {
       raw ? el('div', { cls: 'row' }, el('span', {}, T('Beats per chord')), row) : null,
       el('div', { cls: 'row' }, el('span', {}, T('Tempo')), el('div', { cls: 'spd ctl' }, el('button', { type: 'button', 'aria-label': T('Slower'), onclick: step(-4) }, '−'), bp, el('button', { type: 'button', 'aria-label': T('Faster'), onclick: step(4) }, '+'))),
       raw ? el('p', { cls: 's', style: 'padding-top:12px' }, T('Chord pages do not say how long each chord lasts, so this is a starting point.')) : null,
-      el('button', { cls: 'pill wide', type: 'button', onclick: async () => { o.t = f.value.trim() || T('New song'); const names = o.c ? o.c.split(/[\s:]+/) : []; if (raw) Object.assign(o, spread(raw, n)); if (o.lw) { o.ly = timed(o.lw, raw ? names.map((_, i) => i * n) : compile(o).ch.map((c) => c.s), names); delete o.lw; } const kb = S.inst === 'piano' && !!o.c; if (kb) S.sel.piano = 'k-' + o.id; else S.inst = 'guitar'; S.sel.guitar = o.id; save(); await putSong(o); toast(T('Song saved')); open(kb ? asKeys(o) : o); } }, T('Save song')));
+      el('button', { cls: 'pill wide', type: 'button', onclick: async () => { o.t = f.value.trim() || T('New song'); const names = o.c ? o.c.split(/[\s:]+/) : []; if (raw) Object.assign(o, spread(raw, n)); if (o.lw) { o.ly = timed(o.lw, raw ? names.map((_, i) => i * n) : compile(o).ch.map((c) => c.s), names); delete o.lw; } if (S.inst === 'piano') S.inst = S.kb === 'keys' ? 'keys' : 'guitar'; const kb = S.inst === 'keys'; S.sel.guitar = o.id; save(); await putSong(o); toast(T('Song saved')); open(kb ? asKeys(o) : o); } }, T('Save song')));
   }
   async function read() {
     let ask = await Promise.race([globalThis.claude?.use ? claude.use('sample') : null, new Promise((r) => setTimeout(r, 6000, null))]).catch(() => null); if (ask && !(await ask.limits().catch(() => ({}))).images) ask = null; if (!ask && !readPage.on) return toast(T('Photos can be read only when Compasso is open on claude.ai.'));

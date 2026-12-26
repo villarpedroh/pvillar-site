@@ -1,6 +1,6 @@
 // Chord songs on the piano: the same bars, played as real piano chords.
 // Left hand holds the bass, right hand takes the closest inversion so it moves as little as possible.
-import { readChord } from './chords.js';
+import { readChord, OPEN } from './chords.js';
 import { parseMusicXML, toMusicXML } from './score.js';
 import { compile } from './guitar.js';
 import { linesOf } from './lyrics.js';
@@ -37,7 +37,16 @@ function arrange(song) {
 // the usual hand for each shape: 1 3 5, or 1 2 5 when the top gap is the wide one
 const fingers = (v) => v.length > 3 ? [1, 2, 3, 5] : v.length < 3 ? [1, 5] : [1, v[1] - v[0] <= 2 || v[2] - v[1] >= 5 ? 2 : v[2] - v[1] <= 2 ? 4 : 3, 5];
 export const asKeys = (s) => ({ ...s, id: 'k-' + s.id, inst: 'piano', src: s });
+// a tab has notes, not chords: low strings go to the left hand, the rest to the right
+function fromTab(s) {
+  const B = s.beats, bars = Array.from({ length: Math.ceil(s.tab.len / B - 1e-3) }, () => ({ r: [], l: [] })), count = Array(12).fill(0);
+  bars.forEach((bar, i) => { const from = i * B; for (const h of ['r', 'l']) { const at = new Map(); for (const e of s.tab.ev) if (e.s >= from - 1e-3 && e.s < from + B - 1e-3) for (const [st, f] of e.n) if ((st < 3) === (h === 'l')) { const k = Math.round((e.s - from) * 12) / 12, m = OPEN[st] + f + (s.capo || 0); if (!at.has(k)) at.set(k, new Set()); at.get(k).add(m); count[m % 12]++; }
+    const ks = [...at.keys()].sort((a, b) => a - b); if (ks.length && ks[0] > 0.01) bar[h].push({ p: [], d: ks[0] }); ks.forEach((k, j) => bar[h].push({ p: [...at.get(k)], d: (ks[j + 1] ?? B) - k })); } });
+  let key = 0, top = -1; for (let k = 0; k < 12; k++) { const n = [0, 2, 4, 5, 7, 9, 11].reduce((a, x) => a + count[(k + x) % 12], 0) - Math.abs(FIFTHS[k]) * 0.01; if (n > top) { top = n; key = k; } }
+  const xml = toMusicXML({ title: s.t, by: s.by, bpm: s.bpm, fifths: FIFTHS[key], beats: B, unit: 4, bars }); return { ...parseMusicXML(xml), xml };
+}
 export function keysSong(s, mode) {
+  if (!s.c) return fromTab(s);
   const { M, ch, fifths } = arrange(s), B = s.beats, half = (x) => Math.round(x * 2) / 2;
   const bars = M.bars.map((bar) => { const r = [], l = [], cs = ch.filter((c) => c.s >= bar.s - 1e-3 && c.s < bar.s + bar.d - 1e-3), st = cs.map((c) => half(c.s - bar.s)); cs.forEach((c, i) => {
     const d = (st[i + 1] ?? B) - st[i]; if (d <= 0) return; l.push({ p: c.b == null ? [] : [c.b], d }); if (mode === 'broken' && c.v.length) { const o = c.v.length > 3 ? [0, 1, 2, 3, 2, 1] : [0, 1, 2, 1]; for (let k = 0; k * 0.5 < d - 0.01; k++) r.push({ p: [c.v[o[k % (B === 3 ? 6 : 4) % o.length]]], d: 0.5 }); } else if (d >= 4 && d % 2 === 0) for (let k = 0; k < d; k += 2) r.push({ p: c.v, d: 2 }); else r.push({ p: c.v, d });

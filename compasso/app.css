@@ -36,6 +36,7 @@ h1,h2,h3,p{margin:0;font-weight:400}
 .top .r{margin-left:auto;display:flex;gap:8px}
 .find>span{display:grid;place-items:center;flex:none;color:var(--dim)}.find{gap:16px}.find input{flex:1;min-width:0;height:44px;background:none;border:0;outline:0;color:var(--ink);font:500 24px Grotesk;padding:0;-webkit-appearance:none;appearance:none}.find input::-webkit-search-cancel-button{display:none}.find input::placeholder{color:var(--dim)}
 .seek .cols{display:block}.seek .list{height:100%;max-width:720px}.none{padding:18px 0 4px;font-size:18px;color:#c3c4cb}a.song{color:inherit;text-decoration:none}
+.seg.tog2{gap:22px}.tog2{flex:none;padding:0 36px 6px;font-size:18px;font-weight:500}.tog2 button{height:44px;color:var(--dim)}.tog2 button[aria-pressed=true]{color:var(--ink)}.seek>.tog2{display:none}
 .cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(300px,390px) 1fr}
 .list{overflow-y:auto;padding:4px 12px calc(40px + var(--sb)) 36px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .list::-webkit-scrollbar{display:none}
@@ -158,6 +159,7 @@ textarea::placeholder{color:var(--dim)}
 
 @media(max-width:760px){
  .top{padding:12px 12px 6px 22px;gap:20px}
+ .tog2{padding:0 22px 4px}
  .cols{display:block;overflow-y:auto;-webkit-overflow-scrolling:touch}
  .list{overflow:visible;padding:0 22px calc(40px + var(--sb))}
  .pane{padding:10px 0 24px;overflow:visible}

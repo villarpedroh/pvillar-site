@@ -103,10 +103,10 @@ h1,h2,h3,p{margin:0;font-weight:400}
 .now{display:flex;align-items:baseline;gap:32px;padding:0 40px;flex:none;height:112px;overflow:hidden}
 .now b{font-weight:400;font-size:calc(112px*var(--fs));line-height:112px;color:var(--warm)}
 .now i{font-style:normal;font-size:calc(52px*var(--fs));line-height:112px;color:var(--blue)}
-.nl{display:flex;align-items:center;flex:none}.nl .now{flex:none}
+.nl{display:flex;align-items:center;flex:none}.nl .now{flex:none;min-width:26vw}
 .scr>.ly{flex:none;padding:0 24px 10px}.ly[hidden]{display:none}
 .ly{flex:1;min-width:0;padding:0 40px 0 24px;overflow:hidden}.ly>div{display:flex;align-items:flex-end;white-space:pre;font-size:27px;line-height:1.2;overflow:hidden}.ly .l2{font-size:21px;color:var(--dim);padding-top:8px}
-.ly span{display:block;color:#8a8c96}.ly .l2 span{color:inherit;opacity:.75}.ly i{display:block;font:600 max(13px,.6em)/1.3 Grotesk;color:#c99a55;min-height:1.3em;padding-right:.5em}.ly b{display:block;font-weight:500}
+.ly{--fit:22}.ly span{display:block;flex:none;color:#8a8c96}.ly .l2 span{color:inherit;opacity:.75}.ly i{display:block;font:600 max(13px,.6em)/1.3 Grotesk;color:#c99a55;min-height:1.3em;padding-right:.5em}.ly b{display:block;font-weight:500}
 .ly .was{color:#c3c4cb}.ly .on{color:var(--warmhi)}.ly .on i{color:var(--warm)}
 .gt{flex:1;min-height:0;position:relative}
 .gt canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -166,9 +166,9 @@ textarea::placeholder{color:var(--dim)}
  .now{padding:0 20px;height:84px;gap:22px}
  .now b{font-size:calc(82px*var(--fs));line-height:84px}.now i{font-size:calc(40px*var(--fs));line-height:84px}
 }
- @media(max-width:760px){.nl{display:block}.ly{padding:2px 20px 6px}.ly>div{font-size:21px}.ly .l2{font-size:17px;padding-top:5px}}
+ @media(max-width:760px){.nl{display:block}.ly{padding:2px 20px 6px;--fit:17}.ly>div{font-size:21px}.ly .l2{font-size:17px;padding-top:5px}}
 @media(max-height:480px){
- .nl{display:flex}.ly{padding:0 24px 0 6px}.ly>div{font-size:19px}.ly .l2{display:none}
+ .nl{display:flex}.ly{padding:0 24px 0 6px;--fit:16}.ly>div{font-size:19px}.ly .l2{display:none}
  .hd{height:50px;padding-right:12px}
  .hd h1{font-size:calc(24px*var(--fs))}
  .ctl{font-size:15px;gap:13px}

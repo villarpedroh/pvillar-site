@@ -56,9 +56,9 @@ export function keysSong(s, mode) {
 }
 // small keyboards for the song's page
 export function keyShapes(s, max, w) { return Object.values(arrange(s).map).slice(0, max).map((c) => ({ name: c.name, svg: draw(c, w) })); }
-function draw(c, w) {
+export function draw(c, w) {
   const bl = (m) => [1, 3, 6, 8, 10].includes(m % 12), v = c.v; if (!v.length) return ''; let lo = v[0] - 1; if (bl(lo)) lo--; const W = []; for (let m = lo; W.length < 10; m++) if (!bl(m)) W.push(m); const k = w / 10, H = Math.round(w * 0.46), bh = H * 0.6; let a = '', b = '', t = '';
   const flat = /^[A-G]b|\/[A-G]b/.test(c.name);
-  W.forEach((m, i) => { const on = v.includes(m); a += `<rect x="${i * k + 0.5}" y="0" width="${k - 1}" height="${H}" rx="2" fill="${on ? '#ffc978' : '#fff'}"/>`; if (on && S.names) t += `<text x="${i * k + k / 2}" y="${H - k * 0.38}" font-size="${k * 0.72}" fill="#2a1700">${noteName(SH[m % 12])}</text>`; const s = m + 1; if (bl(s) && i < 9) b += `<rect x="${(i + 1) * k - k * 0.31}" y="0" width="${k * 0.62}" height="${bh}" rx="1.5" fill="${v.includes(s) ? '#e59a3a' : '#0c0c0f'}"/>`; });
+  W.forEach((m, i) => { const on = v.includes(m); a += `<rect x="${i * k + 0.5}" y="0" width="${k - 1}" height="${H}" rx="2" fill="${on ? '#ffc978' : '#fff'}"/>`; if (on && S.names) t += `<text x="${i * k + k / 2}" y="${H - k * 0.38}" font-size="${k * 0.72}" fill="#2a1700">${noteName(c.names?.[m % 12] || SH[m % 12])}</text>`; const s = m + 1; if (bl(s) && i < 9) b += `<rect x="${(i + 1) * k - k * 0.31}" y="0" width="${k * 0.62}" height="${bh}" rx="1.5" fill="${v.includes(s) ? '#e59a3a' : '#0c0c0f'}"/>`; });
   return `<svg role="img" aria-label="${[...v].map((m) => (flat ? FL : SH)[m % 12]).join(' ')}" width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" font-weight="600" text-anchor="middle">${a}${b}${t}</svg>`;
 }

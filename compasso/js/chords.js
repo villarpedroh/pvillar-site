@@ -28,7 +28,7 @@ export function shape(name, easy) {
   const c = readChord(name); if (!c) return null; const k = c.root + c.q;
   if (D[k]) return (cache[name] = { name, f: dig(D[k][0]), g: dig(D[k][1]), base: 0 });
   const pc = PC[c.root], fE = (pc - 4 + 12) % 12, fA = (pc - 9 + 12) % 12, sh = Q[c.q] || Q[''], useE = !sh[0].startsWith('x|') && (fE || 12) <= (fA || 12), fr = (useE ? fE : fA) || 12, [f, g] = sh[useE ? 0 : 1].split('|');
-  return (cache[name] = { name, f: dig(f).map((x) => x < 0 ? -1 : x + fr), g: dig(g), base: fr > 3 ? fr - 1 : 0 });
+  return (cache[name] = { name, f: dig(f).map((x) => x < 0 ? -1 : x + fr), g: dig(g), base: fr > 2 ? fr - 1 : 0 });
 }
 export const pitches = (s) => s.f.map((f, i) => f < 0 ? null : OPEN[i] + f);
 // fingerstyle: bass string, then the four treble strings used by thumb, index, middle, ring

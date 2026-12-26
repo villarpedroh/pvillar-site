@@ -15,11 +15,11 @@ export function compile(song) {
   const bars = [], ch = []; song.c.trim().split(/\s+/).forEach((b, i) => { const p = b.split(':'); bars.push({ s: i * B, d: B }); p.forEach((c, k) => ch.push({ s: i * B + k * B / p.length, d: B / p.length, name: c })); });
   return { len: bars.length * B, bars, ch };
 }
-export function drawShape(name, w = 92) { // small standing chord chart
-  const s = shape(name, S.easy); if (!s) return ''; const g = w / 6.4, fh = g * 1.35, x0 = g * 0.9, y0 = g * 1.5, H = y0 + fh * 4 + g * 0.6; let o = '';
+export function drawShape(name, w = 92, own = null) { // small standing chord chart
+  const s = own || shape(name, S.easy); if (!s) return ''; const g = w / 7.2, fh = g * 1.35, x0 = g * 0.9, y0 = g * 1.5, H = y0 + fh * 4 + g * 0.6; let o = '';
   for (let i = 0; i < 6; i++) o += `<path d="M${x0 + i * g} ${y0}v${fh * 4}"/>`; for (let i = 0; i < 5; i++) o += `<path d="M${x0} ${y0 + i * fh}h${g * 5}"${i || s.base ? '' : ' stroke-width="4"'}/>`;
   let d = ''; s.f.forEach((f, i) => { const x = x0 + i * g; if (f > 0) d += `<circle cx="${x}" cy="${y0 + (f - s.base - 0.5) * fh}" r="${g * 0.42}" fill="#ffc978"/><text x="${x}" y="${y0 + (f - s.base - 0.5) * fh + g * 0.22}" fill="#2a1700" font-size="${g * 0.64}" font-weight="600" text-anchor="middle">${FING[s.g[i]] || ''}</text>`; else d += `<text x="${x}" y="${y0 - g * 0.4}" fill="#9a9ca6" font-size="${g * 0.8}" text-anchor="middle">${f ? '×' : '○'}</text>`; });
-  return `<svg role="img" aria-label="${name.replace(/[<>&"]/g, '')}" width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" fill="none" stroke="#6d6f79" stroke-width="1.3">${o}<g stroke="none">${d}${s.base ? `<text x="${x0 + g * 5.3}" y="${y0 + fh * 0.7}" fill="#9a9ca6" font-size="${g * 0.75}">${s.base + 1}</text>` : ''}</g></svg>`;
+  return `<svg role="img" aria-label="${name.replace(/[<>&"]/g, '')}" width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" fill="none" stroke="#6d6f79" stroke-width="1.3">${o}<g stroke="none">${d}${s.base ? `<text x="${x0 + g * 5.55}" y="${y0 + fh * 0.7}" fill="#9a9ca6" font-size="${g * 0.75}">${s.base + 1}</text>` : ''}</g></svg>`;
 }
 
 export function guitar(song, close) {

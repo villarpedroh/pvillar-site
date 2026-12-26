@@ -71,7 +71,7 @@ export function add(close, open) {
     box.replaceChildren(back(), ...songForm({ t: o.t, by: o.by, bpm: o.bpm, said: o.said, capo: o.capo || 0, chords: list, n: raw ? o.beats === 3 ? 3 : 4 : null }, { title: 'Name', look: 'auto', note: 'Chord pages do not say how long each chord lasts, so this is a starting point.', done: async (f) => {
       delete o.said; Object.assign(o, { t: f.t, by: f.by, bpm: f.bpm }); if (f.capo) o.capo = f.capo; else delete o.capo; if (raw) { Object.assign(o, spread(list, f.n)); o.n = f.n; }
       if (o.lw) { o.ly = timed(o.lw, raw ? list.map((_, i) => i * f.n) : compile(o).ch.map((c) => c.s), list); delete o.lw; }
-      if (S.inst === 'piano') S.inst = S.kb === 'keys' ? 'keys' : 'guitar'; const kb = S.inst === 'keys'; S.sel.guitar = o.id; save(); await putSong(o); toast(T('Song saved')); open(kb ? asKeys(o) : o);
+      if (S.inst === 'piano' || S.inst === 'improv') S.inst = S.kb === 'keys' ? 'keys' : 'guitar'; const kb = S.inst === 'keys'; S.sel.guitar = o.id; save(); await putSong(o); toast(T('Song saved')); open(kb ? asKeys(o) : o);
     } })); root.scrollTo(0, 0);
   }
   async function read() {

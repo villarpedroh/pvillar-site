@@ -22,7 +22,7 @@ export function stopPreview() { run++; clearInterval(timer); timer = 0; if (id !
 export async function preview(song, open) {
   const same = id === song.id; stopPreview(); if (same) return; A.wake(); const me = run; set(song.id, 'wait');
   try {
-    const N = song.tab || song.c ? guitarNotes(song) : pianoNotes(await open(song)); if (me !== run) return; await A.warm(N[0][0], N.map((n) => n[1])); if (me !== run) return;
+    const N = song.inst !== 'piano' && (song.tab || song.c) ? guitarNotes(song) : pianoNotes(await open(song)); if (me !== run) return; await A.warm(N[0][0], N.map((n) => n[1])); if (me !== run) return;
     const lead = N[0][2], end = Math.min(MAX, N.at(-1)[2] - lead + N.at(-1)[3]), t0 = A.ctx().currentTime + 0.06; let i = 0; set(song.id, 'on');
     const feed = () => { const now = A.ctx().currentTime - t0; for (; i < N.length && N[i][2] - lead < now + 1.5; i++) { const [k, m, t, d, v] = N[i], u = t - lead; if (u < end) A.hit(k, m, t0 + u, d, v * (u > MAX - 4 ? Math.max(0.05, (MAX - u) / 4) : 1)); } if (now > end + 0.4) stopPreview(); };
     feed(); timer = setInterval(feed, 300);

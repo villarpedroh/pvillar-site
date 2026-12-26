@@ -1,6 +1,7 @@
 import { el, I, toast } from './dom.js';
 import { T } from './i18n.js';
-import { S, save, mySongs, dropSong } from './store.js';
+import { S, save, mySongs, dropSong, songPrefs } from './store.js';
+import { asKeys, keysSong, keyShapes } from './keys.js';
 import { GUITAR } from './guitar-songs.js';
 import { parseMusicXML } from './score.js';
 import { drawShape } from './guitar.js';
@@ -9,17 +10,19 @@ import { preview, stopPreview, onPreview, previewing } from './preview.js';
 import * as A from './audio.js';
 let IDX = null; const LV = ['', 'Easy', 'Intermediate', 'Hard'];
 export const loadIndex = async () => IDX || (IDX = await (await fetch('scores/index.json')).json());
-export async function openPiano(s) { const xml = s.xml || await (await fetch(`scores/${s.id}.xml`)).text(), p = parseMusicXML(xml); if (!p.notes.length) throw new Error('empty'); return { ...p, id: s.id, t: s.t, xml, bpm: s.bpm }; }
+export async function openPiano(s) { if (s.c) return { ...keysSong(s, songPrefs(s.id).mode), id: s.id, t: s.t, bpm: s.bpm }; const xml = s.xml || await (await fetch(`scores/${s.id}.xml`)).text(), p = parseMusicXML(xml); if (!p.notes.length) throw new Error('empty'); return { ...p, id: s.id, t: s.t, xml, bpm: s.bpm }; }
+// chord songs belong to both instruments
+const yours = (k) => k === 'guitar' ? mySongs().filter((s) => s.inst === k) : mySongs().filter((s) => s.inst === k || s.c).map((s) => s.c ? asKeys(s) : s);
 // "gnossiene", "c# minor", "fur elise": accents, case and signs do not matter
 const flat = (s) => (s || '').replace(/♯/g, '#').replace(/♭/g, 'b').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}#]+/gu, ' ').trim();
 const near = (a, b) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i); };
 function find(q) {
-  const w = flat(q).split(' ').filter(Boolean), out = { piano: [], guitar: [] }; if (!w.length) return out; const mine = mySongs();
-  for (const k of ['piano', 'guitar']) { const L = [...mine.filter((s) => s.inst === k), ...(k === 'piano' ? IDX : GUITAR)]; out[k] = L.map((s) => { const n = flat(s.t + ' ' + (s.by || '')), hit = w.every((x) => n.includes(x)); if (hit) return [flat(s.t).startsWith(w.join(' ')) ? 0 : 1, s]; if (w.every((x) => n.includes(x) || (x.length > 4 && n.split(' ').some((y) => near(x, y.slice(0, Math.max(x.length, y.length > x.length + 1 ? x.length : y.length))))))) return [2, s]; const l = k === 'guitar' && w.join(' ').length > 2 ? flat(wordsOf(s)) : ''; return l && (' ' + l).includes(' ' + w.join(' ')) ? [3, s] : null; }).filter(Boolean).sort((a, b) => a[0] - b[0]).map((x) => x[1]); } return out;
+  const w = flat(q).split(' ').filter(Boolean), out = { piano: [], guitar: [] }; if (!w.length) return out;
+  for (const k of ['piano', 'guitar']) { const L = [...yours(k), ...(k === 'piano' ? [...IDX, ...GUITAR.filter((s) => s.c).map(asKeys)] : GUITAR)]; out[k] = L.map((s) => { const n = flat(s.t + ' ' + (s.by || '')), hit = w.every((x) => n.includes(x)); if (hit) return [flat(s.t).startsWith(w.join(' ')) ? 0 : 1, s]; if (w.every((x) => n.includes(x) || (x.length > 4 && n.split(' ').some((y) => near(x, y.slice(0, Math.max(x.length, y.length > x.length + 1 ? x.length : y.length))))))) return [2, s]; const l = s.c && w.join(' ').length > 2 ? flat(wordsOf(s)) : ''; return l && (' ' + l).includes(' ' + w.join(' ')) ? [3, s] : null; }).filter(Boolean).sort((a, b) => a[0] - b[0]).map((x) => x[1]); } return out;
 }
 export function home(nav) {
   const root = el('div', { cls: 'scr home' }), cols = el('div', { cls: 'cols' }), list = el('div', { cls: 'list' }), narrow = () => innerWidth <= 760; let pane = null;
-  const all = () => { const mine = mySongs().filter((s) => s.inst === S.inst), base = S.inst === 'piano' ? IDX : GUITAR; return [...(mine.length ? [['Added by you', mine]] : []), ...(S.inst === 'piano' ? [[LV[2], base.filter((s) => s.lv === 2)], [LV[1], base.filter((s) => s.lv === 1)], [LV[3], base.filter((s) => s.lv === 3)]] : [1, 2, 3].map((l) => [LV[l], base.filter((s) => s.lv === l)]))]; };
+  const all = () => { const mine = yours(S.inst), base = S.inst === 'piano' ? IDX : GUITAR; return [...(mine.length ? [['Added by you', mine]] : []), ...(S.inst === 'piano' ? [[LV[2], base.filter((s) => s.lv === 2)], [LV[1], base.filter((s) => s.lv === 1)], [LV[3], base.filter((s) => s.lv === 3)], ['Songs with chords', GUITAR.filter((s) => s.c).map(asKeys)]] : [1, 2, 3].map((l) => [LV[l], base.filter((s) => s.lv === l)]))]; };
   const sw = (k, l) => el('button', { cls: 'sw show', type: 'button', 'aria-pressed': S.inst === k, onclick: () => { S.inst = k; save(); nav.home(); } }, T(l));
   const head = el('header', { cls: 'top' }, sw('piano', 'Piano'), sw('guitar', 'Guitar'), el('div', { cls: 'r' }, el('button', { cls: 'ic', type: 'button', 'aria-label': T('Search'), svg: I.find, onclick: search }), el('button', { cls: 'ic', type: 'button', 'aria-label': T('Add a song'), svg: I.plus, onclick: nav.add }), el('button', { cls: 'ic', type: 'button', 'aria-label': T('Settings'), svg: I.gear, onclick: nav.settings }))); root.append(head, cols);
   let q = ''; const pick = (k, s) => { S.inst = k; S.sel[k] = s.id; save(); nav.home(); };
@@ -42,10 +45,10 @@ export function home(nav) {
     cols.replaceChildren(list, ...(narrow() ? [] : [pane])); (narrow() ? cols : list).scrollTop = top; if (!keep) requestAnimationFrame(() => { const c = narrow() ? pane : list.querySelector('[aria-current=true]'), b = c?.getBoundingClientRect(), v = cols.getBoundingClientRect(); if (b && b.bottom > v.bottom - 10) c.scrollIntoView({ block: 'center' }); });
   }
   function make(s) {
-    const mine = !!s.at, info = [s.by, s.capo && T('capo {n}', { n: s.capo })].filter(Boolean).join(', ');
-    return el('section', { cls: 'pane' }, el('div', { cls: 'hl' }, el('h1', { cls: 'show', style: s.t.length > 20 && !narrow() ? 'font-size:calc(clamp(52px,7.4vw,110px)*var(--fs))' : null }, s.t), narrow() ? hear(s) : null), info ? el('div', { cls: 'by' }, info) : null, S.inst === 'piano' || s.tab ? null : el('div', { cls: 'shapes' }, [...new Set(s.c.split(/[\s:]+/))].slice(0, narrow() ? 6 : 8).map((c) => el('div', {}, el('b', { cls: 'show' }, S.easy && c === 'F' ? 'Fmaj7' : c), el('span', { svg: drawShape(c, narrow() ? 78 : 112) })))),
-      el('div', { cls: 'go' }, el('button', { cls: 'pill', type: 'button', onclick: () => { stopPreview(); A.wake(); nav.play(s); } }, T('Practice')), mine ? el('button', { cls: 'txt', type: 'button', onclick: async () => { stopPreview(); await dropSong(s.id); toast(T('Song removed')); build(); } }, T('Remove')) : null));
+    const mine = !!s.at, info = [s.by, s.capo && !s.src && T('capo {n}', { n: s.capo })].filter(Boolean).join(', ');
+    return el('section', { cls: 'pane' }, el('div', { cls: 'hl' }, el('h1', { cls: 'show', style: s.t.length > 20 && !narrow() ? 'font-size:calc(clamp(52px,7.4vw,110px)*var(--fs))' : null }, s.t), narrow() ? hear(s) : null), info ? el('div', { cls: 'by' }, info) : null, s.src ? el('div', { cls: 'shapes kb' }, keyShapes(s, narrow() ? 6 : 8, narrow() ? 150 : 190).map((c) => el('div', {}, el('b', { cls: 'show' }, c.name), el('span', { svg: c.svg })))) : S.inst === 'piano' || s.tab ? null : el('div', { cls: 'shapes' }, [...new Set(s.c.split(/[\s:]+/))].slice(0, narrow() ? 6 : 8).map((c) => el('div', {}, el('b', { cls: 'show' }, S.easy && c === 'F' ? 'Fmaj7' : c), el('span', { svg: drawShape(c, narrow() ? 78 : 112) })))),
+      el('div', { cls: 'go' }, el('button', { cls: 'pill', type: 'button', onclick: () => { stopPreview(); A.wake(); nav.play(s); } }, T('Practice')), mine ? el('button', { cls: 'txt', type: 'button', onclick: async () => { stopPreview(); await dropSong(s.src?.id || s.id); toast(T('Song removed')); build(); } }, T('Remove')) : null));
   }
   let was = narrow(); const rs = () => { if (narrow() !== was) { was = narrow(); build(true); } }; addEventListener('resize', rs); build();
-  return { root, stop() { removeEventListener('resize', rs); stopPreview(); onPreview(() => {}); }, refresh: () => build(true) };
+  return { root, stop() { removeEventListener('resize', rs); stopPreview(); }, refresh: () => build(true) };
 }

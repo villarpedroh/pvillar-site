@@ -108,6 +108,7 @@ h1,h2,h3,p{margin:0;font-weight:400}
 .ly{flex:1;min-width:0;padding:0 40px 0 24px;overflow:hidden}.ly>div{display:flex;align-items:flex-end;white-space:pre;font-size:27px;line-height:1.2;overflow:hidden}.ly .l2{font-size:21px;color:var(--dim);padding-top:8px}
 .ly{--fit:22}.ly span{display:block;flex:none;color:#8a8c96}.ly .l2 span{color:inherit;opacity:.75}.ly i{display:block;font:600 max(13px,.6em)/1.3 Grotesk;color:#c99a55;min-height:1.3em;padding-right:.5em}.ly b{display:block;font-weight:500}
 .ly .was{color:#c3c4cb}.ly .on{color:var(--warmhi)}.ly .on i{color:var(--warm)}
+.nl.kb .now i{color:var(--dim)}.shapes.kb svg{display:block}
 .gt{flex:1;min-height:0;position:relative}
 .gt canvas{position:absolute;inset:0;width:100%;height:100%}
 
@@ -183,3 +184,5 @@ textarea::placeholder{color:var(--dim)}
 .hp{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}.hp h2{padding:0;margin:0}.pb{flex:none;height:44px;padding:0 20px;border-radius:22px;background:var(--ink);color:#000;font-weight:600}
 .note:not(:empty){padding:16px 0 4px}.note p+p{padding-top:6px}.lk{display:block;min-height:48px;margin-top:10px;font-weight:500;text-align:left;text-decoration:underline;text-underline-offset:4px}.wide+.lk{margin:14px auto 0;text-align:center}
 .steps{padding:26px 0 0 1.3em;line-height:1.4}.steps li{padding:0 0 14px 6px}.codebox{width:100%;height:110px;margin-top:14px}
+@media(orientation:portrait) and (max-width:560px){.hd.k .ctl{flex-wrap:wrap;justify-content:flex-start;gap:0 22px}.hd.k .ctl .seg{gap:16px}}
+@media(max-height:480px){.pane{overflow-y:auto;scrollbar-width:none}.pane .shapes{flex:none;align-content:flex-start;overflow:visible;padding:16px 0 20px}.pane h1{font-size:calc(52px*var(--fs))}}

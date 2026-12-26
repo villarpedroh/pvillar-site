@@ -10,7 +10,7 @@ const app = document.getElementById('app'); let scr = null;
 const show = (s) => { scr?.stop?.(); app.replaceChildren(s.root); scr = s; window.__scr = s; };
 const nav = {
   home: () => show(home(nav)), add: () => show(add(nav.home, nav.play)), settings: () => show(settings(nav.home, nav.settings)),
-  async play(s) { try { show(s.tab || s.c ? guitar(s, nav.home) : piano(await openPiano(s), nav.home)); } catch (e) { console.error(e); toast(T('The song could not be opened.')); } },
+  async play(s) { try { show(s.inst !== 'piano' && (s.tab || s.c) ? guitar(s, nav.home) : piano(await openPiano(s), nav.home, () => nav.play(s))); } catch (e) { console.error(e); toast(T('The song could not be opened.')); } },
 };
 setLang(S.lang); await applyType();
 // canvases can only use a typeface that has already arrived

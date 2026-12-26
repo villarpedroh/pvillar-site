@@ -6,7 +6,7 @@ import * as A from './audio.js';
 import { Sheet } from './sheet.js';
 const isB = (m) => [1, 3, 6, 8, 10].includes(m % 12), HUE = { R: ['#fff3dc', '#ffc978', '#a86d2a', '255,186,96'], L: ['#e2eaff', '#7fa4ff', '#33508f', '104,146,255'] };
 
-export function piano(song, close) {
+export function piano(song, close, redo) {
   const P = songPrefs(song.id), len = song.bars.at(-1).s + song.bars.at(-1).d, notes = song.notes, main = notes.filter((n) => !n.g);
   let t = Math.min(P.t || 0, len - 1), on = false, raf = 0, last = 0, hand = P.hand || 'B', sp = 100, loop = P.loopOn ? P.loop : null, wait = false, hold = null, vis = '', need = new Set(), passed = -1, sched = 0, flash = {}, dead = false;
   const small = Math.min(innerWidth, innerHeight) < 560; let view = P.view || (small ? 'notes' : 'both');
@@ -14,7 +14,7 @@ export function piano(song, close) {
   const tp = song.bpm ? [{ s: 0, bpm: song.bpm }] : song.tempos, bpmAt = (q) => { let b = tp[0].bpm; for (const x of tp) { if (x.s > q + 1e-6) break; b = x.bpm; } return Math.min(240, Math.max(24, b)); };
   const med = [...tp].sort((a, b) => a.bpm - b.bpm)[tp.length >> 1].bpm;
   // the part of the keyboard this piece needs, always starting and ending on white keys
-  let lo = Math.min(...notes.map((n) => n.m)) - 2, hi = Math.max(...notes.map((n) => n.m)) + 2; while (hi - lo < 35) { lo--; hi++; } lo = Math.max(21, lo); hi = Math.min(108, hi); while (isB(lo)) lo--; while (isB(hi)) hi++;
+  let lo = Math.min(...notes.map((n) => n.m)) - 2, hi = Math.max(...notes.map((n) => n.m)) + 2; while (hi - lo < (song.chords ? 30 : 35)) { lo--; hi++; } lo = Math.max(21, lo); hi = Math.min(108, hi); while (isB(lo)) lo--; while (isB(hi)) hi++;
   const W0 = []; for (let m = lo; m <= hi; m++) if (!isB(m)) W0.push(m); const wi = {}; W0.forEach((m, i) => { wi[m] = i; });
   const kx = (m, kw) => isB(m) ? [(wi[m - 1] + 1) * kw - kw * 0.31, kw * 0.62] : [wi[m] * kw, kw];
   // moments to wait at
@@ -30,10 +30,11 @@ export function piano(song, close) {
   const bump = (d) => () => { sp = Math.max(20, Math.min(130, sp + d)); save(); ui(); };
   const map = el('div', { cls: 'map', role: 'slider', tabindex: 0, 'aria-label': T('Position in the song'), 'aria-valuemin': 1, 'aria-valuemax': song.bars.length }, el('canvas')), sheetBox = el('div', { cls: 'sheet' }), busy = el('div', { cls: 'busy' }, T('Drawing the score')), fall = el('div', { cls: 'fall' }, el('canvas')), keys = el('div', { cls: 'keys' }, el('canvas'));
   const say = el('div', { cls: 'say', hidden: true }, el('i'), el('span'));
-  const words = linesOf(song), sing = words && band(words);
-  const root = el('div', { cls: 'scr' }, el('header', { cls: 'hd' }, el('button', { cls: 'ic', type: 'button', 'aria-label': T('Back'), svg: I.back, onclick: close }), el('h1', { cls: 'show' }, song.t),
-    el('div', { cls: 'ctl' }, el('div', { cls: 'seg' }, views), el('div', { cls: 'seg', style: 'gap:2px' }, hl, hr), el('div', { cls: 'spd' }, el('button', { type: 'button', 'aria-label': T('Slower'), onclick: bump(-5) }, '−'), out, el('button', { type: 'button', 'aria-label': T('Faster'), onclick: bump(5) }, '+')), lp, wt, pl)),
-    map, sing?.root, sheetBox, fall, keys, el('div', { cls: 'turn need' }, el('span', { cls: 'show', style: 'font-size:44px;line-height:1.05' }, T('Turn your phone sideways to play')), el('button', { cls: 'pill', type: 'button', onclick: close }, T('Back'))));
+  const words = song.lines || linesOf(song), sing = words && band(words), C = song.chords, nowB = el('b', { cls: 'show' }), nowI = el('i', { cls: 'show' });
+  const ms = C ? [['held', 'Chords'], ['broken', 'Broken']].map(([k, l]) => b('u', T(l), () => { if (k === (P.mode || 'held')) return; P.mode = k; save(); redo(); }, { 'aria-pressed': k === (P.mode || 'held') })) : null;
+  const root = el('div', { cls: 'scr' }, el('header', { cls: C ? 'hd g k' : 'hd' }, el('button', { cls: 'ic', type: 'button', 'aria-label': T('Back'), svg: I.back, onclick: close }), el('h1', { cls: 'show' }, song.t),
+    el('div', { cls: 'ctl' }, el('div', { cls: 'seg' }, views), ms && el('div', { cls: 'seg' }, ms), el('div', { cls: 'seg', style: 'gap:2px' }, hl, hr), el('div', { cls: 'spd' }, el('button', { type: 'button', 'aria-label': T('Slower'), onclick: bump(-5) }, '−'), out, el('button', { type: 'button', 'aria-label': T('Faster'), onclick: bump(5) }, '+')), lp, wt, pl)),
+    map, C ? el('div', { cls: 'nl kb' }, el('div', { cls: 'now' }, nowB, nowI), sing?.root) : sing?.root, sheetBox, fall, keys, C ? null : el('div', { cls: 'turn need' }, el('span', { cls: 'show', style: 'font-size:44px;line-height:1.05' }, T('Turn your phone sideways to play')), el('button', { cls: 'pill', type: 'button', onclick: close }, T('Back'))));
   root.append(say); const sheet = new Sheet(sheetBox);
 
   const defLoop = () => { const i = song.bars.findLastIndex((x) => x.s <= t + 0.01), j = Math.min(song.bars.length, Math.max(0, i) + 4), z = song.bars[j]; return [song.bars[Math.max(0, i)].s, z ? z.s : len]; };
@@ -72,7 +73,8 @@ export function piano(song, close) {
   // ---- drawing
   const glow = {};
   const sprite = (h, w, H) => { const k = h + Math.round(w) + '/' + H; if (glow[k]) return glow[k]; const c = document.createElement('canvas'), p = 26; c.width = Math.ceil(w) + p * 2; c.height = H + p * 2; const x = c.getContext('2d'); x.shadowColor = `rgba(${HUE[h][3]},.85)`; x.shadowBlur = 22; x.fillStyle = `rgba(${HUE[h][3]},1)`; x.fillRect(p, p, w, H); return (glow[k] = c); };
-  function draw() { sing?.at(t); if (view !== 'score') { drawFall(); drawKeys(); } }
+  function chordNow() { const i = Math.max(0, C.findLastIndex((c) => c.s <= t + 1e-3)), a = C[i].name, n = C.slice(i + 1).find((c) => c.name !== a && (!loop || c.s < loop[1]))?.name || ''; if (nowB.textContent !== a) nowB.textContent = a; if (nowI.textContent !== n) nowI.textContent = n; }
+  function draw() { if (C) chordNow(); sing?.at(t); if (view !== 'score') { drawFall(); drawKeys(); } }
   function drawFall() {
     const [x, w, h] = fit(fall.firstChild); if (!w || !h) return; x.clearRect(0, 0, w, h); const kw = w / W0.length, py = h / (4.4 * med / 60), now = performance.now();
     x.fillStyle = '#121318'; for (const m of W0) if (m % 12 === 0 || m % 12 === 5) x.fillRect(Math.round(kx(m, kw)[0]), 0, 1, h);
@@ -117,7 +119,7 @@ export function piano(song, close) {
     vk.forEach((v, i) => views[i].setAttribute('aria-pressed', v === view)); hl.setAttribute('aria-pressed', hand !== 'R'); hr.setAttribute('aria-pressed', hand !== 'L'); lp.setAttribute('aria-pressed', !!loop); wt.setAttribute('aria-pressed', wait); out.textContent = sp + '%'; pl.innerHTML = on ? I.pause : I.play; pl.setAttribute('aria-label', T(on ? 'Pause' : 'Play'));
   }
   function lay() {
-    const H = root.clientHeight, W = root.clientWidth; if (!H) return; const full = view === 'score', strip = view === 'both'; sheetBox.hidden = !full && !strip; sheetBox.classList.toggle('full', full); if (sing) sing.root.hidden = full || strip; fall.hidden = keys.hidden = full; say.style.top = 'auto'; say.style.bottom = full ? '26px' : keys.clientHeight + 14 + 'px'; sheetBox.style.height = strip ? Math.round(Math.min(270, H * 0.31)) + 'px' : '';
+    const H = root.clientHeight, W = root.clientWidth; if (!H) return; const full = view === 'score', strip = view === 'both'; sheetBox.hidden = !full && !strip; sheetBox.classList.toggle('full', full); if (sing && !C) sing.root.hidden = full || strip; fall.hidden = keys.hidden = full; say.style.top = 'auto'; say.style.bottom = full ? '26px' : keys.clientHeight + 14 + 'px'; sheetBox.style.height = strip ? Math.round(Math.min(270, H * 0.31)) + 'px' : '';
     const sb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb')) || 0; keys.style.height = Math.round(Math.min(small ? 110 : 176, Math.max(84, Math.min(H * 0.24, W / W0.length * 4.6))) + sb) + 'px'; ui(); if (!full) say.style.bottom = keys.offsetHeight + 14 + 'px';
     if (full || strip) { if (!sheet.an) sheetBox.append(busy); const k = small ? 34 : W > 1000 ? 46 : 40; sheet.in.style.transform = ''; if (sheet.an) sheet.sys = -1; sheet.load(song, k).then(() => { busy.remove(); sheet.follow(t, true); }, () => { busy.textContent = T('The score could not be drawn.'); }); if (sheet.an) sheet.follow(t, true); }
     draw(); drawMap();

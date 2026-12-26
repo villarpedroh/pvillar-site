@@ -11,7 +11,7 @@ export function parseMusicXML(xml, Parser = globalThis.DOMParser) {
   const root = doc.documentElement;
   if (!root || root.tagName !== 'score-partwise') throw new Error('not-musicxml');
   const parts = kids(root, 'part'); if (!parts.length) throw new Error('no-part');
-  const notes = [], bars = [], tempos = [];
+  const notes = [], bars = [], tempos = [], sung = [];
   let fifths = 0;
   parts.slice(0, 2).forEach((part, pi) => {
     let div = 1, t = 0, beats = 4, type = 4, transpose = 0; const open = {};
@@ -42,6 +42,7 @@ export function parseMusicXML(xml, Parser = globalThis.DOMParser) {
           if (grace) { o.g = 1; o.d = 0.12; graces.push(o); continue; }
           if (graces.length && !chord) { graces.forEach((g, i) => { g.s = Math.max(0, s - 0.12 * (graces.length - i)); notes.push(g); }); graces = []; }
           if (ties.includes('stop') && open[key] && Math.abs(open[key].s + open[key].d - s) < 0.02) { open[key].d = s + d - open[key].s; if (!ties.includes('start')) delete open[key]; continue; }
+          const ly = kids(e, 'lyric').find((x) => (x.getAttribute('number') || '1') === '1') || kid(e, 'lyric'), wd = ly && kids(ly, 'text').map((x) => x.textContent).join(' ').trim(); if (wd) sung.push([s, wd + (/^(begin|middle)$/.test(txt(ly, 'syllabic')) ? '' : ' ')]);
           notes.push(o); if (ties.includes('start')) open[key] = o;
         }
       }
@@ -61,8 +62,14 @@ export function parseMusicXML(xml, Parser = globalThis.DOMParser) {
   const w = kid(root, 'work'), id = kid(root, 'identification');
   return {
     title: (w && txt(w, 'work-title')) || txt(root, 'movement-title'), by: id ? (kids(id, 'creator')[0]?.textContent || '').trim() : '',
-    fifths, bars, tempos: tempos.length ? tempos : [{ s: 0, bpm: 90 }], notes: finger(hands(out, bars)),
+    fifths, bars, tempos: tempos.length ? tempos : [{ s: 0, bpm: 90 }], notes: finger(hands(out, bars)), ...(sung.length > 3 ? { ly: phrases(sung) } : {}),
   };
+}
+
+// syllables -> lines: a new one at a long gap, a capital letter or once it is full
+function phrases(w) {
+  const out = [[]]; let n = 0; w.sort((a, b) => a[0] - b[0]).filter((x, i) => !i || x[0] > w[i - 1][0] + 1e-3).forEach((x, i, a) => { const p = a[i - 1], whole = p && / $/.test(p[1]); if (p && whole && (n > 38 || (n > 14 && (/^[\p{Lu}¡¿"“]/u.test(x[1]) && !/^I\b/.test(x[1]))) || (x[0] - p[0] > 4 && n > 10))) { out.push([]); n = 0; } out.at(-1).push([x[0], x[1], '']); n += x[1].length; });
+  return out;
 }
 
 // Editions often print right-hand figures on the lower staff. If the left hand is

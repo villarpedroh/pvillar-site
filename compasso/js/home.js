@@ -4,22 +4,42 @@ import { S, save, mySongs, dropSong } from './store.js';
 import { GUITAR } from './guitar-songs.js';
 import { parseMusicXML } from './score.js';
 import { drawShape } from './guitar.js';
+import { wordsOf } from './lyrics.js';
 import { preview, stopPreview, onPreview, previewing } from './preview.js';
 import * as A from './audio.js';
 let IDX = null; const LV = ['', 'Easy', 'Intermediate', 'Hard'];
 export const loadIndex = async () => IDX || (IDX = await (await fetch('scores/index.json')).json());
 export async function openPiano(s) { const xml = s.xml || await (await fetch(`scores/${s.id}.xml`)).text(), p = parseMusicXML(xml); if (!p.notes.length) throw new Error('empty'); return { ...p, id: s.id, t: s.t, xml, bpm: s.bpm }; }
+// "gnossiene", "c# minor", "fur elise": accents, case and signs do not matter
+const flat = (s) => (s || '').replace(/♯/g, '#').replace(/♭/g, 'b').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}#]+/gu, ' ').trim();
+const near = (a, b) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i); };
+function find(q) {
+  const w = flat(q).split(' ').filter(Boolean), out = { piano: [], guitar: [] }; if (!w.length) return out; const mine = mySongs();
+  for (const k of ['piano', 'guitar']) { const L = [...mine.filter((s) => s.inst === k), ...(k === 'piano' ? IDX : GUITAR)]; out[k] = L.map((s) => { const n = flat(s.t + ' ' + (s.by || '')), hit = w.every((x) => n.includes(x)); if (hit) return [flat(s.t).startsWith(w.join(' ')) ? 0 : 1, s]; if (w.every((x) => n.includes(x) || (x.length > 4 && n.split(' ').some((y) => near(x, y.slice(0, Math.max(x.length, y.length > x.length + 1 ? x.length : y.length))))))) return [2, s]; const l = k === 'guitar' && w.join(' ').length > 2 ? flat(wordsOf(s)) : ''; return l && (' ' + l).includes(' ' + w.join(' ')) ? [3, s] : null; }).filter(Boolean).sort((a, b) => a[0] - b[0]).map((x) => x[1]); } return out;
+}
 export function home(nav) {
   const root = el('div', { cls: 'scr home' }), cols = el('div', { cls: 'cols' }), list = el('div', { cls: 'list' }), narrow = () => innerWidth <= 760; let pane = null;
   const all = () => { const mine = mySongs().filter((s) => s.inst === S.inst), base = S.inst === 'piano' ? IDX : GUITAR; return [...(mine.length ? [['Added by you', mine]] : []), ...(S.inst === 'piano' ? [[LV[2], base.filter((s) => s.lv === 2)], [LV[1], base.filter((s) => s.lv === 1)], [LV[3], base.filter((s) => s.lv === 3)]] : [1, 2, 3].map((l) => [LV[l], base.filter((s) => s.lv === l)]))]; };
   const sw = (k, l) => el('button', { cls: 'sw show', type: 'button', 'aria-pressed': S.inst === k, onclick: () => { S.inst = k; save(); nav.home(); } }, T(l));
-  root.append(el('header', { cls: 'top' }, sw('piano', 'Piano'), sw('guitar', 'Guitar'), el('div', { cls: 'r' }, el('button', { cls: 'ic', type: 'button', 'aria-label': T('Add a song'), svg: I.plus, onclick: nav.add }), el('button', { cls: 'ic', type: 'button', 'aria-label': T('Settings'), svg: I.gear, onclick: nav.settings }))), cols);
+  const head = el('header', { cls: 'top' }, sw('piano', 'Piano'), sw('guitar', 'Guitar'), el('div', { cls: 'r' }, el('button', { cls: 'ic', type: 'button', 'aria-label': T('Search'), svg: I.find, onclick: search }), el('button', { cls: 'ic', type: 'button', 'aria-label': T('Add a song'), svg: I.plus, onclick: nav.add }), el('button', { cls: 'ic', type: 'button', 'aria-label': T('Settings'), svg: I.gear, onclick: nav.settings }))); root.append(head, cols);
+  let q = ''; const pick = (k, s) => { S.inst = k; S.sel[k] = s.id; save(); nav.home(); };
+  function search() {
+    const f = el('input', { type: 'search', placeholder: T('Search'), 'aria-label': T('Search'), autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search', oninput: () => { q = f.value; results(); }, onkeydown: (e) => { if (e.key === 'Enter') f.blur(); if (e.key === 'Escape') shut(); } }), bar = el('header', { cls: 'top find' }, el('span', { svg: I.find }), f, el('button', { cls: 'ic', type: 'button', 'aria-label': T('Close search'), svg: I.close, onclick: shut }));
+    function shut() { q = ''; bar.replaceWith(head); root.classList.remove('seek'); build(); } head.replaceWith(bar); root.classList.add('seek'); f.focus(); results();
+  }
+  function results() {
+    const R = find(q), n = R.piano.length + R.guitar.length, t = q.trim(); list.replaceChildren(); cols.replaceChildren(list); (narrow() ? cols : list).scrollTop = 0; if (!t) return;
+    for (const [k, h] of [['piano', 'Piano'], ['guitar', 'Guitar']]) if (R[k].length) { list.append(el('h2', {}, T(h))); for (const s of R[k]) list.append(el('div', { cls: 'li' }, el('button', { cls: 'song', type: 'button', onclick: () => pick(k, s) }, el('b', {}, s.t), s.by ? el('i', {}, s.by) : null), hear(s))); }
+    if (!n) list.append(el('p', { cls: 'none' }, T('No song here matches “{q}”.', { q: t }))); const e = encodeURIComponent(t), web = (l, u) => el('a', { cls: 'song', href: u, target: '_blank', rel: 'noopener' }, el('b', {}, l));
+    if (t.length > 1) list.append(el('h2', {}, T('Find it online, then add its link')), web('Ultimate Guitar', `https://www.ultimate-guitar.com/search.php?search_type=title&value=${e}`), web('Cifra Club', `https://www.cifraclub.com.br/?q=${e}`));
+  }
   const hear = (s) => { const b = el('button', { cls: 'ic hear', type: 'button', onclick: () => preview(s, openPiano).catch(() => toast(T('The song could not be opened.'))) }); b.mark = () => { const st = previewing(s.id); if (b.st === st) return; b.st = st; b.dataset.on = st; b.innerHTML = st ? I.stop : I.play; b.setAttribute('aria-label', T(st ? 'Stop {t}' : 'Listen to {t}', { t: s.t })); }; b.mark(); return b; };
   onPreview(() => root.querySelectorAll('.hear').forEach((b) => b.mark()));
   function build(keep) {
-    const G = all(), flat = G.flatMap((g) => g[1]); let cur = flat.find((s) => s.id === S.sel[S.inst]) || (S.inst === 'piano' && flat.find((s) => s.id === 'moonlight')) || flat[0]; const top = keep ? (narrow() ? cols : list).scrollTop : 0; list.replaceChildren(); pane = make(cur);
+    if (root.classList.contains('seek')) return results();
+    const G = all(), every = G.flatMap((g) => g[1]); let cur = every.find((s) => s.id === S.sel[S.inst]) || (S.inst === 'piano' && every.find((s) => s.id === 'moonlight')) || every[0]; const top = keep ? (narrow() ? cols : list).scrollTop : 0; list.replaceChildren(); pane = make(cur);
     for (const [h, ss] of G) { if (!ss.length) continue; list.append(el('h2', {}, T(h))); for (const s of ss) { const on = s === cur; if (on && narrow()) list.append(pane); else list.append(el('div', { cls: 'li' }, el('button', { cls: 'song', type: 'button', 'aria-current': on, onclick: () => { S.sel[S.inst] = s.id; save(); build(true); if (narrow()) pane.scrollIntoView({ block: 'nearest' }); } }, el('b', {}, s.t), s.by ? el('i', {}, s.by) : null), hear(s))); } }
-    cols.replaceChildren(list, ...(narrow() ? [] : [pane])); (narrow() ? cols : list).scrollTop = top;
+    cols.replaceChildren(list, ...(narrow() ? [] : [pane])); (narrow() ? cols : list).scrollTop = top; if (!keep) requestAnimationFrame(() => { const c = narrow() ? pane : list.querySelector('[aria-current=true]'), b = c?.getBoundingClientRect(), v = cols.getBoundingClientRect(); if (b && b.bottom > v.bottom - 10) c.scrollIntoView({ block: 'center' }); });
   }
   function make(s) {
     const mine = !!s.at, info = [s.by, s.capo && T('capo {n}', { n: s.capo })].filter(Boolean).join(', ');

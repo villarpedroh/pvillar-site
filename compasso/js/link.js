@@ -1,6 +1,6 @@
 // Talks to Compasso's small server, which opens pages a browser is not allowed to.
 import { S } from './store.js';
-export const API = globalThis.COMPASSO_API || '';
+export const API = globalThis.COMPASSO_API ?? (globalThis.claude?.use ? '' : 'https://porcento.pausewonder.com/api/compasso/'); // claude.ai pages may not call other servers
 const SAY = { big: 'That file is too large. Save it to your phone and add it under Files.', busy: 'Too many links at once. Wait a few minutes and try again.', code: 'The access code in Settings is missing or wrong.', blocked: 'That site does not let apps read its pages. Copy the chords or tab and paste the text here.', video: 'Videos cannot be read yet. Try a chord, tab or sheet music link for the same song.', empty: 'No chords, tab or sheet music found on that page.' };
 const fail = (say) => Object.assign(new Error(say || 'link'), { say });
 async function call(body, signal) {

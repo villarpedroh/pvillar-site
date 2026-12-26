@@ -46,8 +46,10 @@ h1,h2,h3,p{margin:0;font-weight:400}
 .pane{position:relative;padding:0 44px calc(38px + var(--sb)) 30px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .pane h1{font-size:calc(clamp(58px,9.2vw,136px)*var(--fs));line-height:var(--lh);color:var(--warmhi);text-wrap:balance;padding-top:4px}
 .pane .by{font-size:20px;color:var(--dim);padding-top:14px}
-.pane canvas{flex:1;min-height:0;width:100%;display:block;margin:16px 0}
-.go{display:flex;align-items:center;gap:26px;flex:none}
+.li{display:flex;align-items:center;gap:12px}.li .song{flex:1;min-width:0}
+.hear{flex:none;place-items:center end;color:var(--dim)}.hear[data-on]:not([data-on=""]){color:var(--warm)}.hear[data-on=wait]{opacity:.45}.hear svg{width:14px;height:auto}
+.hl{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.hl .hear{margin-top:14px}.hl .hear svg{width:18px}
+.by+.go,.hl+.go{margin-top:30px}.go{display:flex;align-items:center;gap:26px;flex:none}
 .pill{height:54px;padding:0 34px;border-radius:27px;background:var(--ink);color:#000;font-weight:600;font-size:19px;white-space:nowrap}
 .pill.blue{background:none;box-shadow:inset 0 0 0 1.5px var(--off);color:var(--ink)}
 .txt{height:44px;font-weight:500;color:var(--dim);white-space:nowrap}
@@ -150,10 +152,9 @@ textarea::placeholder{color:var(--dim)}
  .top{padding:12px 12px 6px 22px;gap:20px}
  .cols{display:block;overflow-y:auto;-webkit-overflow-scrolling:touch}
  .list{overflow:visible;padding:0 22px calc(40px + var(--sb))}
- .pane{padding:0 0 22px;overflow:visible}
+ .pane{padding:10px 0 24px;overflow:visible}
  .pane h1{font-size:calc(66px*var(--fs))}
  .pane .by{padding-top:8px;font-size:17px}
- .pane canvas{flex:none;height:150px;margin:12px 0 16px}
  .shapes{flex:none;gap:20px 28px;padding:18px 0 22px}
  .now{padding:0 20px;height:84px;gap:22px}
  .now b{font-size:calc(82px*var(--fs));line-height:84px}.now i{font-size:calc(40px*var(--fs));line-height:84px}

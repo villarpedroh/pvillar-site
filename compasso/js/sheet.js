@@ -30,8 +30,8 @@ export class Sheet {
     this.ph.style.transform = `translate(${x}px,${sy.y - 4}px)`;
     if (a.sy !== this.sys || jump) {
       this.sys = a.sy; this.ph.style.height = sy.h + 8 + 'px'; const H = this.box.clientHeight;
-      if (this.box.classList.contains('full')) this.box.scrollTo({ top: Math.max(0, (H > sy.h * 2.6 && a.sy ? this.systems[a.sy - 1].y : sy.y) - 14), behavior: jump ? 'auto' : 'smooth' });
-      else { const z = Math.min(1, (H - 14) / sy.h); this.in.style.transform = `translateY(${(H - sy.h * z) / 2 - sy.y * z}px) scale(${z})`; }
+      if (this.box.classList.contains('full')) this.in.style.clipPath = '', this.box.scrollTo({ top: Math.max(0, (H > sy.h * 2.6 && a.sy ? this.systems[a.sy - 1].y : sy.y) - 14), behavior: jump ? 'auto' : 'smooth' });
+      else { const z = Math.min(1, (H - 14) / sy.h); const up = this.systems[a.sy - 1], dn = this.systems[a.sy + 1], end = this.in.offsetHeight; this.in.style.clipPath = `inset(${up ? (up.y + up.h + sy.y) / 2 : 0}px 0 ${dn ? Math.max(0, end - (sy.y + sy.h + dn.y) / 2) : 0}px 0)`; this.in.style.transform = `translateY(${(H - sy.h * z) / 2 - sy.y * z}px) scale(${z})`; }
     }
     if (i !== this.last || jump || t < this.lt || t - this.lt > 0.2) {
       this.last = i; this.lt = t; const on = []; for (let j = this.ev.length - 1; j >= 0; j--) { const e = this.ev[j]; if (e.s > t + 1e-3) continue; if (e.s < t - this.long) break; if (e.s + e.d > t + 0.02) on.push(e); }

@@ -5,11 +5,12 @@ import { home, loadIndex, openPiano } from './home.js';
 import { piano } from './piano.js';
 import { guitar } from './guitar.js';
 import { add } from './add.js';
+import { edit } from './edit.js';
 import { settings, applyType } from './settings.js';
 const app = document.getElementById('app'); let scr = null;
 const show = (s) => { scr?.stop?.(); app.replaceChildren(s.root); scr = s; window.__scr = s; };
 const nav = {
-  home: () => show(home(nav)), add: () => show(add(nav.home, nav.play)), settings: () => show(settings(nav.home, nav.settings)),
+  home: () => show(home(nav)), add: () => show(add(nav.home, nav.play)), edit: (s) => show(edit(s, nav.home)), settings: () => show(settings(nav.home, nav.settings)),
   async play(s) { try { show(s.inst !== 'piano' && (s.tab || s.c) ? guitar(s, nav.home) : piano(await openPiano(s), nav.home, () => nav.play(s))); } catch (e) { console.error(e); toast(T('The song could not be opened.')); } },
 };
 setLang(S.lang); await applyType();

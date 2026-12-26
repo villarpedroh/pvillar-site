@@ -8,6 +8,7 @@ import { engrave } from './sheet.js';
 import { timed } from './lyrics.js';
 import { compile } from './guitar.js';
 import { asKeys } from './keys.js';
+import { songForm } from './edit.js';
 import { ASK } from './ask.js';
 import { readLink, readPage } from './link.js';
 import { setup } from './grab.js';
@@ -65,15 +66,12 @@ export function add(close, open) {
     } catch (e) { busy = false; btn(); if (e?.blocked) return refused(url); if (e?.name !== 'AbortError') toast(T(e.say || 'The link could not be opened. Copy the chords or tab from the page and paste the text here.')); }
   }
   function name(o) {
-    const f = el('input', { cls: 'fld', id: 'nm', value: o.t, placeholder: T('New song'), autocomplete: 'off', 'aria-label': T('Name') }), raw = o.c && !o.barred ? o.c.split(' ') : null; let n = o.beats === 3 ? 3 : 4; delete o.barred;
-    const row = el('div', { cls: 'seg' }); const pickN = () => row.replaceChildren(...[2, 3, 4, 6, 8].map((k) => el('button', { cls: 'u', type: 'button', 'aria-pressed': k === n, onclick: () => { n = k; pickN(); } }, el('span', {}, String(k))))); pickN();
-    const bp = el('output', { style: 'min-width:3ch;text-align:center' }, String(o.bpm)), step = (d) => () => { o.bpm = Math.max(40, Math.min(200, o.bpm + d)); bp.textContent = o.bpm; };
-    box.replaceChildren(back(), el('h1', { cls: 'show' }, T('Name')), f,
-      o.c ? el('p', { cls: 's', style: 'padding:16px 0 22px' }, `${[...new Set(o.c.split(/[\s:]+/))].join('  ')}${o.capo ? `, ${T('capo {n}', { n: o.capo })}` : ''}`) : el('div', { style: 'height:22px' }),
-      raw ? el('div', { cls: 'row' }, el('span', {}, T('Beats per chord')), row) : null,
-      el('div', { cls: 'row' }, el('span', {}, T('Tempo')), el('div', { cls: 'spd ctl' }, el('button', { type: 'button', 'aria-label': T('Slower'), onclick: step(-4) }, '−'), bp, el('button', { type: 'button', 'aria-label': T('Faster'), onclick: step(4) }, '+'))),
-      raw ? el('p', { cls: 's', style: 'padding-top:12px' }, T('Chord pages do not say how long each chord lasts, so this is a starting point.')) : null,
-      el('button', { cls: 'pill wide', type: 'button', onclick: async () => { o.t = f.value.trim() || T('New song'); const names = o.c ? o.c.split(/[\s:]+/) : []; if (raw) Object.assign(o, spread(raw, n)); if (o.lw) { o.ly = timed(o.lw, raw ? names.map((_, i) => i * n) : compile(o).ch.map((c) => c.s), names); delete o.lw; } if (S.inst === 'piano') S.inst = S.kb === 'keys' ? 'keys' : 'guitar'; const kb = S.inst === 'keys'; S.sel.guitar = o.id; save(); await putSong(o); toast(T('Song saved')); open(kb ? asKeys(o) : o); } }, T('Save song')));
+    const list = o.c ? o.c.split(/[\s:]+/) : null, raw = list && !o.barred; delete o.barred;
+    box.replaceChildren(back(), ...songForm({ t: o.t, by: o.by, bpm: o.bpm, capo: o.capo || 0, chords: list, n: raw ? o.beats === 3 ? 3 : 4 : null }, { title: 'Name', note: 'Chord pages do not say how long each chord lasts, so this is a starting point.', done: async (f) => {
+      Object.assign(o, { t: f.t, by: f.by, bpm: f.bpm }); if (f.capo) o.capo = f.capo; else delete o.capo; if (raw) { Object.assign(o, spread(list, f.n)); o.n = f.n; }
+      if (o.lw) { o.ly = timed(o.lw, raw ? list.map((_, i) => i * f.n) : compile(o).ch.map((c) => c.s), list); delete o.lw; }
+      if (S.inst === 'piano') S.inst = S.kb === 'keys' ? 'keys' : 'guitar'; const kb = S.inst === 'keys'; S.sel.guitar = o.id; save(); await putSong(o); toast(T('Song saved')); open(kb ? asKeys(o) : o);
+    } })); root.scrollTo(0, 0);
   }
   async function read() {
     let ask = await Promise.race([globalThis.claude?.use ? claude.use('sample') : null, new Promise((r) => setTimeout(r, 6000, null))]).catch(() => null); if (ask && !(await ask.limits().catch(() => ({}))).images) ask = null; if (!ask && !readPage.on) return toast(T('Photos can be read only when Compasso is open on claude.ai.'));

@@ -5,6 +5,7 @@ import * as A from './audio.js';
 import { shape, pitches, bassOf, OPEN } from './chords.js';
 import { STRUM } from './guitar-songs.js';
 import { linesOf, band } from './lyrics.js';
+import { frame } from './frame.js';
 const FING = ['', '1', '2', '3', '4'], WARM = '255,190,100';
 
 // chord text -> bars with one or more chords
@@ -38,12 +39,13 @@ export function guitar(song, close) {
   plan();
 
   const b = (cls, label, f, at) => el('button', { cls, type: 'button', onclick: f, ...at }, el('span', {}, label)), ms = tab ? [] : [['strum', 'Strum'], ['pick', 'Fingerstyle']].map(([k, l]) => { const x = b('u', T(l), () => { mode = P.mode = k; if (hold) release(); plan(); save(); ui(); draw(); if (wait) A.openMic(k === 'strum' ? 'chord' : 'note'); }); x.k = k; return x; });
-  const out = el('output', {}), bump = (d) => () => { sp = Math.max(20, Math.min(130, sp + d)); save(); ui(); };
-  const lp = b('u', T('Loop'), () => { if (loop) { loop = null; P.loopOn = false; } else { const i = Math.floor(t / song.beats); loop = P.loop || [i * song.beats, Math.min(len, (i + 4) * song.beats)]; P.loop = loop; P.loopOn = true; if (t < loop[0] || t >= loop[1]) seek(loop[0]); } save(); ui(); draw(); });
-  const wt = b('u', T('Wait for me'), async () => { if (wait) { wait = false; A.closeMic(); if (hold) release(); ui(); return; } A.wake(); wait = true; ui(); const ok = await A.openMic(mode === 'strum' ? 'chord' : 'note'); if (dead) { A.closeMic(); return; } if (!ok) toast(T('The microphone is not available here. Tap the keys instead, or open Compasso in Safari.')); if (!on) toggle(); });
-  const pl = el('button', { cls: 'play', type: 'button', onclick: () => toggle() }), nowB = el('b', { cls: 'show' }), nowI = el('i', { cls: 'show' }), map = el('div', { cls: 'map', role: 'slider', tabindex: 0, 'aria-label': T('Position in the song'), 'aria-valuemin': 1, 'aria-valuemax': M.bars.length }, el('canvas')), stage = el('div', { cls: 'gt' }, el('canvas')), say = el('div', { cls: 'say', hidden: true, style: 'top:8px;left:auto;right:16px;transform:none' }, el('i'), el('span')); stage.append(say);
+  const doLoop = () => { if (loop) { loop = null; P.loopOn = false; } else { const i = Math.floor(t / song.beats); loop = P.loop || [i * song.beats, Math.min(len, (i + 4) * song.beats)]; P.loop = loop; P.loopOn = true; if (t < loop[0] || t >= loop[1]) seek(loop[0]); } save(); ui(); draw(); };
+  const doWait = async () => { if (wait) { wait = false; A.closeMic(); if (hold) release(); ui(); return; } A.wake(); wait = true; ui(); const ok = await A.openMic(mode === 'strum' ? 'chord' : 'note'); if (dead) { A.closeMic(); return; } if (!ok) toast(T('The microphone is not available here. Tap the strings to go on, or open Compasso in Safari.')); if (!on) toggle(); };
+  const nowB = el('b', { cls: 'show' }), nowI = el('i', { cls: 'show' }), map = el('div', { cls: 'map', role: 'slider', tabindex: 0, 'aria-label': T('Position in the song'), 'aria-valuemin': 1, 'aria-valuemax': M.bars.length }, el('canvas')), stage = el('div', { cls: 'gt' }, el('canvas')), say = el('div', { cls: 'say', hidden: true, style: 'top:8px;left:auto;right:16px;transform:none' }, el('i'), el('span')); stage.append(say);
   const words = linesOf(song, M), sing = words && band(words, (c) => sh({ name: c }).name);
-  const root = el('div', { cls: 'scr' }, el('header', { cls: 'hd g' }, el('button', { cls: 'ic', type: 'button', 'aria-label': T('Back'), svg: I.back, onclick: close }), el('h1', { cls: 'show' }, song.t), el('div', { cls: 'ctl' }, ms.length ? el('div', { cls: 'seg' }, ms) : null, el('div', { cls: 'spd' }, el('button', { type: 'button', 'aria-label': T('Slower'), onclick: bump(-5) }, '−'), out, el('button', { type: 'button', 'aria-label': T('Faster'), onclick: bump(5) }, '+')), lp, wt, pl)), map, el('div', { cls: 'nl' }, tab ? null : el('div', { cls: 'now' }, nowB, nowI), sing?.root), stage);
+  const F = frame({ title: song.t, close, groups: ms.length ? [{ label: 'Style', seg: el('div', { cls: 'seg' }, ms) }] : [], toggles: [...(tab ? [] : [['fingers', 'Finger numbers'], ['easy', 'Easier chord shapes']]), ['mine', 'Play my part too'], ['click', 'Metronome']], changed: (k) => { if (k === 'easy') { if (hold) release(); plan(); A.warm('g', ev.flatMap((e) => sounds(e).map((x) => x[1]))); } draw(); },
+    act: { play: () => toggle(), loop: doLoop, wait: doWait, again: () => { seek(loop ? loop[0] : 0); P.t = t; save(); }, speed: (v) => { sp = Math.max(20, Math.min(130, v)); ui(); } } }), root = F.root;
+  F.body.append(map, el('div', { cls: 'nl' }, tab ? null : el('div', { cls: 'now' }, nowB, nowI), sing?.root), stage);
 
   function toggle(v = !on) {
     if (v === on) return; on = v;
@@ -68,7 +70,7 @@ export function guitar(song, close) {
     if (S.mine && !wait) ev.forEach((e, i) => { if (e.s <= sched || e.s > q) return; const at = c + Math.max(0, (e.s - t) / v), nx = ev[i + 1]; sounds(e).forEach(([st, m], k) => { let d = 2.2; if (e.n) { const again = ev.find((x) => x.s > e.s && x.n?.some((y) => y[0] === st)); d = Math.min(2.6, ((again ? again.s : len) - e.s) / v); } else d = Math.min(2, ((nx ? nx.s : len) - e.s) / v + 0.05); A.hit('g', m, at + (e.dir ? k * 0.013 : 0), d, e.dir === 'u' ? 0.34 : e.dir ? 0.46 : 0.75); }); });
     if (S.click && !wait) for (let s = Math.ceil(sched + 1e-3); s <= q; s++) A.tick(c + Math.max(0, (s - t) / v), s % song.beats === 0); sched = q;
   }
-  function ui() { ms.forEach((m) => m.setAttribute('aria-pressed', m.k === mode)); lp.setAttribute('aria-pressed', !!loop); wt.setAttribute('aria-pressed', wait); out.textContent = sp + '%'; pl.innerHTML = on ? I.pause : I.play; pl.setAttribute('aria-label', T(on ? 'Pause' : 'Play')); }
+  function ui() { ms.forEach((m) => m.setAttribute('aria-pressed', m.k === mode)); F.ui({ on, looping: loop, waiting: wait, speed: sp }); }
   // ---- drawing
   function draw() {
     const [x, w, h] = fit(stage.firstChild); if (!w || !h) return; x.clearRect(0, 0, w, h); const nm = w < 620, tiny = h < 270;
@@ -105,8 +107,8 @@ export function guitar(song, close) {
   let md = null; const qAt = (e) => { const r = map.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * len; };
   map.addEventListener('pointerdown', (e) => { map.setPointerCapture(e.pointerId); const q = qAt(e), tol = 22 / map.clientWidth * len; md = loop && Math.abs(q - loop[0]) < tol && Math.abs(q - loop[0]) <= Math.abs(q - loop[1]) ? 0 : loop && Math.abs(q - loop[1]) < tol ? 1 : 't'; if (md === 't') seek(q); });
   map.addEventListener('pointermove', (e) => { if (md == null) return; const q = qAt(e); if (md === 't') seek(q); else { const s = Math.round(q / song.beats) * song.beats; if (md ? s > loop[0] : s < loop[1]) { loop[md] = s; P.loop = loop; draw(); } } }); map.addEventListener('pointerup', () => { if (md !== 't' && md != null && (t < loop[0] || t >= loop[1])) seek(loop[0]); md = null; P.t = t; save(); });
-  const kd = (e) => { if (e.target.closest?.('button') && e.key === ' ') return; if (e.key === ' ') { e.preventDefault(); toggle(); } else if (e.key === 'ArrowLeft') seek((Math.floor(t / song.beats + 0.01) - 1) * song.beats); else if (e.key === 'ArrowRight') seek((Math.floor(t / song.beats + 0.01) + 1) * song.beats); else if (e.key === 'Escape') close(); }; addEventListener('keydown', kd);
-  const ro = new ResizeObserver(draw); ro.observe(stage); const vz = () => { if (document.hidden) toggle(false); }; document.addEventListener('visibilitychange', vz); document.fonts?.ready.then(() => !dead && draw());
+  const kd = (e) => { if (e.target.closest?.('button') && e.key === ' ') return; if (e.key === ' ') { e.preventDefault(); toggle(); } else if (e.key === 'ArrowLeft') seek((Math.floor(t / song.beats + 0.01) - 1) * song.beats); else if (e.key === 'ArrowRight') seek((Math.floor(t / song.beats + 0.01) + 1) * song.beats); else if (e.key === 'Escape') F.close() || close(); }; addEventListener('keydown', kd);
+  const ro = new ResizeObserver(() => { F.lay(); draw(); }); ro.observe(stage); const vz = () => { if (document.hidden) toggle(false); }; document.addEventListener('visibilitychange', vz); document.fonts?.ready.then(() => !dead && draw());
   A.warm('g', ev.flatMap((e) => sounds(e).map((x) => x[1]))); ui();
   return { root, stop() { dead = true; toggle(false); A.closeMic(); ro.disconnect(); removeEventListener('keydown', kd); document.removeEventListener('visibilitychange', vz); P.t = t; save(); }, get t() { return t; }, seek, get hold() { return hold; } };
 }

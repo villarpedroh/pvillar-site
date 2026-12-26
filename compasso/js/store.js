@@ -18,7 +18,7 @@ async function push(s) {
   if (!cloud) return; const j = JSON.stringify(s), n = Math.ceil(j.length / CH);
   try { for (let i = 0; i < n; i++) await cloud.doc(`${s.id}-${i}`).set({ id: s.id, i, n, at: s.at, j: j.slice(i * CH, (i + 1) * CH) }); } catch { /* stays on this device */ }
 }
-export async function putSong(s) { mem = [s, ...mem.filter((x) => x.id !== s.id)]; try { await tx('songs', 'readwrite', (o) => o.put(s)); } catch { /* memory only */ } push(s); }
+export async function putSong(s) { mem = [s, ...mem.filter((x) => x.id !== s.id)].sort((a, b) => b.at - a.at); try { await tx('songs', 'readwrite', (o) => o.put(s)); } catch { /* memory only */ } push(s); }
 export async function dropSong(id) {
   const s = mem.find((x) => x.id === id); mem = mem.filter((x) => x.id !== id); try { await tx('songs', 'readwrite', (o) => o.delete(id)); } catch { /* memory only */ }
   if (cloud && s) { const n = Math.ceil(JSON.stringify(s).length / CH); for (let i = 0; i < n; i++) cloud.doc(`${id}-${i}`).delete().catch(() => {}); }

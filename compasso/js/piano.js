@@ -4,12 +4,15 @@ import { T, noteName } from './i18n.js';
 import { S, save, songPrefs } from './store.js';
 import * as A from './audio.js';
 import { Sheet } from './sheet.js';
+import { frame } from './frame.js';
 const isB = (m) => [1, 3, 6, 8, 10].includes(m % 12), HUE = { R: ['#fff3dc', '#ffc978', '#a86d2a', '255,186,96'], L: ['#e2eaff', '#7fa4ff', '#33508f', '104,146,255'] };
 
 export function piano(song, close, redo) {
   const P = songPrefs(song.id), len = song.bars.at(-1).s + song.bars.at(-1).d, notes = song.notes, main = notes.filter((n) => !n.g);
   let t = Math.min(P.t || 0, len - 1), on = false, raf = 0, last = 0, hand = P.hand || 'B', sp = 100, loop = P.loopOn ? P.loop : null, wait = false, hold = null, vis = '', need = new Set(), passed = -1, sched = 0, flash = {}, dead = false;
-  const small = Math.min(innerWidth, innerHeight) < 560; let view = P.view || (small ? 'notes' : 'both');
+  const small = Math.min(innerWidth, innerHeight) < 560; let want = P.view || (small ? 'notes' : 'both'), view = want;
+  // a phone held upright has no room for a whole keyboard: it shows the score instead
+  const upright = () => small && !song.chords && innerHeight > innerWidth;
   // tempo
   const tp = song.bpm ? [{ s: 0, bpm: song.bpm }] : song.tempos, bpmAt = (q) => { let b = tp[0].bpm; for (const x of tp) { if (x.s > q + 1e-6) break; b = x.bpm; } return Math.min(240, Math.max(24, b)); };
   const med = [...tp].sort((a, b) => a.bpm - b.bpm)[tp.length >> 1].bpm;
@@ -22,20 +25,19 @@ export function piano(song, close, redo) {
   const mine = (n) => hand === 'B' || n.h === hand;
 
   const b = (cls, label, f, at) => el('button', { cls, type: 'button', onclick: f, ...at }, el('span', {}, label));
-  const views = ['notes', 'both', 'score'].filter((v) => !(small && v === 'both')).map((v) => b('u', T({ notes: 'Notes', both: 'Both', score: 'Score' }[v]), () => { view = P.view = v; save(); lay(); }));
+  const views = ['notes', 'both', 'score'].filter((v) => !(small && v === 'both')).map((v) => b('u', T({ notes: 'Notes', both: 'Both', score: 'Score' }[v]), () => { want = P.view = v; save(); lay(); }));
   const vk = ['notes', 'both', 'score'].filter((v) => !(small && v === 'both'));
   const hl = b('hand l', T('Left hand')[0] === 'M' ? 'E' : 'L', () => setHand('L'), { 'aria-label': T('Left hand') }), hr = b('hand', T('Right hand')[0] === 'M' ? 'D' : 'R', () => setHand('R'), { 'aria-label': T('Right hand') });
-  const out = el('output', {}), lp = b('u', T('Loop'), () => { if (loop) { loop = null; P.loopOn = false; } else { loop = P.loop || defLoop(); P.loop = loop; P.loopOn = true; if (t < loop[0] || t >= loop[1]) seek(loop[0]); } save(); ui(); drawMap(); });
-  const wt = b('u', T('Wait for me'), toggleWait), pl = el('button', { cls: 'play', type: 'button', onclick: () => toggle() });
-  const bump = (d) => () => { sp = Math.max(20, Math.min(130, sp + d)); save(); ui(); };
+  const doLoop = () => { if (loop) { loop = null; P.loopOn = false; } else { loop = P.loop || defLoop(); P.loop = loop; P.loopOn = true; if (t < loop[0] || t >= loop[1]) seek(loop[0]); } save(); ui(); drawMap(); };
   const map = el('div', { cls: 'map', role: 'slider', tabindex: 0, 'aria-label': T('Position in the song'), 'aria-valuemin': 1, 'aria-valuemax': song.bars.length }, el('canvas')), sheetBox = el('div', { cls: 'sheet' }), busy = el('div', { cls: 'busy' }, T('Drawing the score')), fall = el('div', { cls: 'fall' }, el('canvas')), keys = el('div', { cls: 'keys' }, el('canvas'));
   const say = el('div', { cls: 'say', hidden: true }, el('i'), el('span'));
   const words = song.lines || linesOf(song), sing = words && band(words), C = song.chords, nowB = el('b', { cls: 'show' }), nowI = el('i', { cls: 'show' });
   const ms = C ? [['held', 'Chords'], ['broken', 'Broken']].map(([k, l]) => b('u', T(l), () => { if (k === (P.mode || 'held')) return; P.mode = k; save(); redo(); }, { 'aria-pressed': k === (P.mode || 'held') })) : null;
-  const root = el('div', { cls: 'scr' }, el('header', { cls: C ? 'hd g k' : 'hd' }, el('button', { cls: 'ic', type: 'button', 'aria-label': T('Back'), svg: I.back, onclick: close }), el('h1', { cls: 'show' }, song.t),
-    el('div', { cls: 'ctl' }, el('div', { cls: 'seg' }, views), ms && el('div', { cls: 'seg' }, ms), el('div', { cls: 'seg', style: 'gap:2px' }, hl, hr), el('div', { cls: 'spd' }, el('button', { type: 'button', 'aria-label': T('Slower'), onclick: bump(-5) }, '−'), out, el('button', { type: 'button', 'aria-label': T('Faster'), onclick: bump(5) }, '+')), lp, wt, pl)),
-    map, C ? el('div', { cls: 'nl kb' }, el('div', { cls: 'now' }, nowB, nowI), sing?.root) : sing?.root, sheetBox, fall, keys, C ? null : el('div', { cls: 'turn need' }, el('span', { cls: 'show', style: 'font-size:44px;line-height:1.05' }, T('Turn your phone sideways to play')), el('button', { cls: 'pill', type: 'button', onclick: close }, T('Back'))));
-  root.append(say); const sheet = new Sheet(sheetBox);
+  const vseg = el('div', { cls: 'seg' }, views), hint = el('p', { cls: 'uphint' }, T('Turn your phone sideways for the falling notes.'));
+  const F = frame({ title: song.t, close, groups: [{ label: 'View', seg: vseg, hide: upright }, ...(ms ? [{ label: 'Style', seg: el('div', { cls: 'seg' }, ms) }] : []), { label: 'Hands', seg: el('div', { cls: 'seg', style: 'gap:2px' }, hl, hr) }], toggles: [['fingers', 'Finger numbers'], ['names', 'Note names'], ['mine', 'Play my part too'], ['click', 'Metronome']], changed: () => draw(),
+    act: { play: () => toggle(), loop: doLoop, wait: toggleWait, again: () => { seek(loop ? loop[0] : 0); P.t = t; save(); }, speed: (v) => { sp = Math.max(20, Math.min(130, v)); ui(); } } }), root = F.root, body = F.body;
+  body.append(...[map, hint, C ? el('div', { cls: 'nl kb' }, el('div', { cls: 'now' }, nowB, nowI), sing?.root) : sing?.root, sheetBox, fall, keys].filter(Boolean));
+  body.append(say); const sheet = new Sheet(sheetBox);
 
   const defLoop = () => { const i = song.bars.findLastIndex((x) => x.s <= t + 0.01), j = Math.min(song.bars.length, Math.max(0, i) + 4), z = song.bars[j]; return [song.bars[Math.max(0, i)].s, z ? z.s : len]; };
   function setHand(h) { hand = P.hand = hand === 'B' ? (h === 'L' ? 'R' : 'L') : hand === h ? hand : 'B'; if (hold) release(); save(); ui(); draw(); }
@@ -116,11 +118,11 @@ export function piano(song, close, redo) {
     x.fillStyle = '#fff'; x.fillRect(Math.min(w - 2, X(t)), 0, 2, h); map.setAttribute('aria-valuenow', Math.max(1, song.bars.findLastIndex((q) => q.s <= t + 0.01) + 1));
   }
   function ui() {
-    vk.forEach((v, i) => views[i].setAttribute('aria-pressed', v === view)); hl.setAttribute('aria-pressed', hand !== 'R'); hr.setAttribute('aria-pressed', hand !== 'L'); lp.setAttribute('aria-pressed', !!loop); wt.setAttribute('aria-pressed', wait); out.textContent = sp + '%'; pl.innerHTML = on ? I.pause : I.play; pl.setAttribute('aria-label', T(on ? 'Pause' : 'Play'));
+    vk.forEach((v, i) => views[i].setAttribute('aria-pressed', v === view)); hl.setAttribute('aria-pressed', hand !== 'R'); hr.setAttribute('aria-pressed', hand !== 'L'); F.ui({ on, looping: loop, waiting: wait, speed: sp });
   }
   function lay() {
-    const H = root.clientHeight, W = root.clientWidth; if (!H) return; const full = view === 'score', strip = view === 'both'; sheetBox.hidden = !full && !strip; sheetBox.classList.toggle('full', full); if (sing && !C) sing.root.hidden = full || strip; fall.hidden = keys.hidden = full; say.style.top = 'auto'; say.style.bottom = full ? '26px' : keys.clientHeight + 14 + 'px'; sheetBox.style.height = strip ? Math.round(Math.min(270, H * 0.31)) + 'px' : '';
-    const sb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb')) || 0; keys.style.height = Math.round(Math.min(small ? 110 : 176, Math.max(84, Math.min(H * 0.24, W / W0.length * 4.6))) + sb) + 'px'; ui(); if (!full) say.style.bottom = keys.offsetHeight + 14 + 'px';
+    view = upright() ? 'score' : want; hint.hidden = !upright(); F.lay(); const H = body.clientHeight, W = body.clientWidth; if (!H) return; const full = view === 'score', strip = view === 'both'; sheetBox.hidden = !full && !strip; sheetBox.classList.toggle('full', full); if (sing && !C) sing.root.hidden = full || strip; fall.hidden = keys.hidden = full; say.style.top = 'auto'; say.style.bottom = full ? '26px' : keys.clientHeight + 14 + 'px'; sheetBox.style.height = strip ? Math.round(Math.min(270, H * 0.31)) + 'px' : '';
+    keys.style.height = Math.round(Math.min(small ? 110 : 176, Math.max(84, Math.min(H * 0.24, W / W0.length * 4.6)))) + 'px'; ui(); if (!full) say.style.bottom = keys.offsetHeight + 14 + 'px';
     if (full || strip) { if (!sheet.an) sheetBox.append(busy); const k = small ? 34 : W > 1000 ? 46 : 40; sheet.in.style.transform = ''; if (sheet.an) sheet.sys = -1; sheet.load(song, k).then(() => { busy.remove(); sheet.follow(t, true); }, () => { busy.textContent = T('The score could not be drawn.'); }); if (sheet.an) sheet.follow(t, true); }
     draw(); drawMap();
   }
@@ -136,8 +138,8 @@ export function piano(song, close, redo) {
   map.addEventListener('pointermove', (e) => { if (md == null) return; const q = qAt(e); if (md === 't') seek(q); else { const s = snap(q); if (md ? s > loop[0] : s < loop[1]) { loop[md] = s; P.loop = loop; drawMap(); draw(); } } });
   map.addEventListener('pointerup', () => { if (md !== 't' && md != null && (t < loop[0] || t >= loop[1])) seek(loop[0]); md = null; P.t = t; save(); });
   const hop = (d) => { const i = song.bars.findLastIndex((q) => q.s <= t + 0.01); seek(song.bars[Math.max(0, Math.min(song.bars.length - 1, i + d))].s); };
-  const kd = (e) => { if (e.target.closest?.('button') && e.key === ' ') return; if (e.key === ' ') { e.preventDefault(); toggle(); } else if (e.key === 'ArrowLeft') hop(-1); else if (e.key === 'ArrowRight') hop(1); else if (e.key === 'Escape') close(); }; addEventListener('keydown', kd);
-  const ro = new ResizeObserver(lay); ro.observe(root); const vz = () => { if (document.hidden) toggle(false); }; document.addEventListener('visibilitychange', vz);
+  const kd = (e) => { if (e.target.closest?.('button') && e.key === ' ') return; if (e.key === ' ') { e.preventDefault(); toggle(); } else if (e.key === 'ArrowLeft') hop(-1); else if (e.key === 'ArrowRight') hop(1); else if (e.key === 'Escape') F.close() || close(); }; addEventListener('keydown', kd);
+  const ro = new ResizeObserver(lay); ro.observe(body); const vz = () => { if (document.hidden) toggle(false); }; document.addEventListener('visibilitychange', vz);
   A.warm('p', notes.map((n) => n.m)); ui();
   return { root, stop() { dead = true; toggle(false); A.closeMic(); ro.disconnect(); removeEventListener('keydown', kd); document.removeEventListener('visibilitychange', vz); P.t = t; save(); }, get t() { return t; }, seek, get hold() { return hold; }, sheet };
 }

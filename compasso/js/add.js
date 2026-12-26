@@ -1,22 +1,15 @@
 import { el, I, toast } from './dom.js';
 import { T } from './i18n.js';
-import { putSong } from './store.js';
+import { putSong, S, save } from './store.js';
 import { parseMusicXML, toMusicXML } from './score.js';
 import { readMidi } from './midi.js';
-import { readText } from './text.js';
+import { readText, spread } from './text.js';
 import { engrave } from './sheet.js';
+import { ASK } from './ask.js';
+import { readLink, readPage } from './link.js';
 import * as A from './audio.js';
 const uid = () => 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), bare = (n) => n.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
 
-// One page of printed piano music -> bars. The reader is told to transcribe, not to compose.
-const ASK = `This is a photo of printed sheet music that I own and want to practise. Transcribe exactly what is printed. Do not recall the piece from memory and do not fill in anything you cannot see.
-Return JSON only:
-{"title":string|null,"composer":string|null,"tempo":number|null,"key":number,"time":[beats,unit],"bars":[{"r":[["E5",0.5],["C4+E4",1],["-",1]],"l":[...]}]}
-- key: sharps positive, flats negative. time: from the signature; if this page shows none, use [CTX_TIME] and key CTX_KEY.
-- One entry in "bars" for every printed bar, in reading order across all systems. "r" is the upper staff, "l" the lower staff (empty list if there is only one staff).
-- Each event is [pitches, length in quarter notes]. Join notes of a chord with "+". "-" is a rest. Pitches carry the key signature and accidentals already applied, e.g. "F#4", "Bb3". Triplet eighths are 0.3333.
-- If a staff has several voices, merge them: at each moment list the notes that start there, and give the event the time until the next note starts.
-- The lengths in each hand must add up to the length of the bar. Check clefs and ledger lines carefully.`;
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, pitch = (s) => { const m = /^([A-G])(##|bb|[#b♯♭])?(-?\d)$/.exec(String(s).trim()); if (!m) return null; const a = { '#': 1, '♯': 1, b: -1, '♭': -1, '##': 2, bb: -2 }[m[2]] || 0, v = 12 * (+m[3] + 1) + PC[m[1]] + a; return v >= 21 && v <= 108 ? v : null; };
 export function fromPages(pages) {
   const h = pages[0], beats = +h.time?.[0] || 4, unit = +h.time?.[1] || 4, hand = (a) => (Array.isArray(a) ? a : []).map((e) => Array.isArray(e) ? { p: String(e[0]).split('+').map(pitch).filter((x) => x != null), d: Math.min(16, Math.max(0.0625, +e[1] || 1)) } : null).filter(Boolean);
@@ -52,15 +45,33 @@ export function add(close, open) {
   async function finish(xml, t, by, bpm) { const s = parseMusicXML(xml); if (!s.notes.length) throw new Error('empty'); const o = { id: uid(), at: Date.now(), inst: 'piano', t: t || T('New song'), by: by || '', xml, bpm: bpm || null }; await putSong(o); toast(T('Song saved')); open(o); }
   async function run() {
     A.wake(); if (shots.length) return read(); const v = text.value.trim();
-    if (/^https?:\/\/\S+$/i.test(v)) return toast(T('Links are not connected yet. Download the file, or take a photo of the page.'));
-    const g = readText(text.value); if (!g) return toast(T('No chords or tab found in that text.')); const o = { id: uid(), at: Date.now(), t: '', by: '', ...g }; name(o);
+    const url = /https?:\/\/\S+/i.exec(v); if (url && v.length - url[0].length < 90) return link(url[0]);
+    const g = readText(text.value); if (!g) return toast(T('No chords or tab found in that text.')); name({ id: uid(), at: Date.now(), t: '', by: '', ...g });
   }
-  function name(o) { const f = el('input', { cls: 'fld', id: 'nm', value: o.t, placeholder: T('New song'), autocomplete: 'off' }); box.replaceChildren(back(), el('h1', { cls: 'show' }, T('Name')), f, el('button', { cls: 'pill wide', type: 'button', onclick: async () => { o.t = f.value.trim() || T('New song'); await putSong(o); toast(T('Song saved')); open(o); } }, T('Save song'))); f.focus(); }
+  async function link(url) {
+    busy = true; stop = new AbortController(); btn(); go.textContent = T('Opening the link');
+    try {
+      const r = await readLink(url, stop.signal); busy = false; btn();
+      if (r.kind === 'guitar') { const { kind, ...g } = r; return name({ id: uid(), at: Date.now(), t: '', by: '', ...g }); }
+      return take([new File([Uint8Array.from(atob(r.b64), (c) => c.charCodeAt(0))], r.name, { type: r.type })]);
+    } catch (e) { busy = false; btn(); if (e?.name !== 'AbortError') toast(T(e.say || 'The link could not be opened. Copy the chords or tab from the page and paste the text here.')); }
+  }
+  function name(o) {
+    const f = el('input', { cls: 'fld', id: 'nm', value: o.t, placeholder: T('New song'), autocomplete: 'off', 'aria-label': T('Name') }), raw = o.c && !o.barred ? o.c.split(' ') : null; let n = o.beats === 3 ? 3 : 4; delete o.barred;
+    const row = el('div', { cls: 'seg' }); const pickN = () => row.replaceChildren(...[2, 3, 4, 6, 8].map((k) => el('button', { cls: 'u', type: 'button', 'aria-pressed': k === n, onclick: () => { n = k; pickN(); } }, el('span', {}, String(k))))); pickN();
+    const bp = el('output', { style: 'min-width:3ch;text-align:center' }, String(o.bpm)), step = (d) => () => { o.bpm = Math.max(40, Math.min(200, o.bpm + d)); bp.textContent = o.bpm; };
+    box.replaceChildren(back(), el('h1', { cls: 'show' }, T('Name')), f,
+      o.c ? el('p', { cls: 's', style: 'padding:16px 0 22px' }, `${[...new Set(o.c.split(/[\s:]+/))].join('  ')}${o.capo ? `, ${T('capo {n}', { n: o.capo })}` : ''}`) : el('div', { style: 'height:22px' }),
+      raw ? el('div', { cls: 'row' }, el('span', {}, T('Beats per chord')), row) : null,
+      el('div', { cls: 'row' }, el('span', {}, T('Tempo')), el('div', { cls: 'spd ctl' }, el('button', { type: 'button', 'aria-label': T('Slower'), onclick: step(-4) }, '−'), bp, el('button', { type: 'button', 'aria-label': T('Faster'), onclick: step(4) }, '+'))),
+      raw ? el('p', { cls: 's', style: 'padding-top:12px' }, T('Chord pages do not say how long each chord lasts, so this is a starting point.')) : null,
+      el('button', { cls: 'pill wide', type: 'button', onclick: async () => { o.t = f.value.trim() || T('New song'); if (raw) Object.assign(o, spread(raw, n)); S.inst = 'guitar'; S.sel.guitar = o.id; save(); await putSong(o); toast(T('Song saved')); open(o); } }, T('Save song')));
+  }
   async function read() {
-    const ask = await Promise.race([globalThis.claude?.use ? claude.use('sample') : null, new Promise((r) => setTimeout(r, 6000, null))]).catch(() => null); if (!ask || !(await ask.limits().catch(() => ({}))).images) return toast(T('Photos can be read only when Compasso is open on claude.ai.'));
+    let ask = await Promise.race([globalThis.claude?.use ? claude.use('sample') : null, new Promise((r) => setTimeout(r, 6000, null))]).catch(() => null); if (ask && !(await ask.limits().catch(() => ({}))).images) ask = null; if (!ask && !readPage.on) return toast(T('Photos can be read only when Compasso is open on claude.ai.'));
     busy = true; stop = new AbortController(); btn(); const pages = [];
-    try { for (let i = 0; i < shots.length; i++) { go.textContent = T('Reading page {i} of {n}', { i: i + 1, n: shots.length }); const p = pages[0], q = ASK.replace('CTX_TIME', p ? p.time.join(',') : '4,4').replace('CTX_KEY', p ? p.key : '0'), r = await ask.json(q, { images: [shots[i].b], modelTier: 'complex', cache: false, signal: stop.signal }); if (!Array.isArray(r?.bars) || !r.bars.length) throw new Error('empty'); r.from = pages.reduce((a, x) => a + x.bars.length, 0); pages.push(r); } check(fromPages(pages)); }
-    catch (e) { if (e?.name !== 'AbortError') toast(T('The page could not be read. Try a flatter, brighter photo.')); } busy = false; btn();
+    try { for (let i = 0; i < shots.length; i++) { go.textContent = T('Reading page {i} of {n}', { i: i + 1, n: shots.length }); const p = pages[0], ctx = { time: p ? p.time.join(',') : '4,4', key: p ? String(p.key) : '0' }, r = ask ? await ask.json(ASK.replace('CTX_TIME', ctx.time).replace('CTX_KEY', ctx.key), { images: [shots[i].b], modelTier: 'complex', cache: false, signal: stop.signal }) : await readPage(shots[i].b, ctx, stop.signal); if (!Array.isArray(r?.bars) || !r.bars.length) throw new Error('empty'); r.from = pages.reduce((a, x) => a + x.bars.length, 0); pages.push(r); } check(fromPages(pages)); }
+    catch (e) { if (e?.name !== 'AbortError') toast(T(e.say || 'The page could not be read. Try a flatter, brighter photo.')); } busy = false; btn();
   }
   function check(D) {
     const nm = el('input', { cls: 'fld', id: 'nm', value: D.title, placeholder: T('New song'), 'aria-label': T('Name'), autocomplete: 'off' }), view = el('div', { cls: 'chk' }), mv = (k) => () => { if (!sel) return; const e = sel.e, p = e.p[sel.i]; if (k) { e.p[sel.i] = Math.max(21, Math.min(108, p + k)); A.warm('p', [e.p[sel.i]]).then(() => A.hit('p', e.p[sel.i], 0, 0.6)); } else { e.p.splice(sel.i, 1); sel = null; } draw(); };
@@ -74,6 +85,6 @@ export function add(close, open) {
       view.querySelectorAll('g.measure').forEach((m, bi) => { const st = [...m.children].filter((c) => c.classList.contains('staff')); ['r', 'l'].forEach((h, si) => { const src = []; let left = D.beats * 4 / D.unit; for (const e of D.bars[bi]?.[h] || []) { if (left < 0.06) break; left -= e.d; [...new Set(e.p)].sort((a, b) => a - b).forEach((p) => src.push({ e, i: e.p.indexOf(p), p })); } let at = 0; const gs = [...(st[si]?.querySelectorAll('g.note') || [])]; gs.forEach((g, gi) => { const s = src[Math.min(src.length - 1, gs.length === src.length ? gi : Math.floor(gi * src.length / gs.length))]; if (!s) return; hits.push([g, s]); if (sel && s.e === sel.e && s.i === sel.i) g.classList.add('sel'); at++; }); }); });
     } root.scrollTo(0, 0); draw();
   }
-  box.append(back(), el('h1', { cls: 'show' }, T('Add a song')), el('h2', { style: 'padding-top:0' }, el('label', { for: 'paste' }, T('Paste a guitar tab or chords'))), text, el('h2', {}, T('Or add sheet music')), el('div', { cls: 'three' }, pick('Camera', I.cam, { accept: 'image/*', capture: 'environment' }), pick('Photos', I.pic, { accept: 'image/*', multiple: true }), pick('Files', I.file, { multiple: true })), el('p', { cls: 's', style: 'padding-top:10px' }, T('Files can be PDF, MusicXML or MIDI.')), thumbs, go); btn();
+  box.append(back(), el('h1', { cls: 'show' }, T('Add a song')), el('h2', { style: 'padding-top:0' }, el('label', { for: 'paste' }, T('Paste a link, chords or a tab'))), text, el('h2', {}, T('Or add sheet music')), el('div', { cls: 'three' }, pick('Camera', I.cam, { accept: 'image/*', capture: 'environment' }), pick('Photos', I.pic, { accept: 'image/*', multiple: true }), pick('Files', I.file, { multiple: true })), el('p', { cls: 's', style: 'padding-top:10px' }, T('Files can be PDF, MusicXML or MIDI.')), thumbs, go); btn();
   return { root, stop() { stop?.abort(); }, take, check };
 }

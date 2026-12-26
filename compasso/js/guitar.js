@@ -33,7 +33,7 @@ export function guitar(song, close) {
     ev.forEach((e, i) => { const p = ev[i - 1]; e.chg = !p || p.c !== e.c; });
   }
   const chordAt = (q) => { let r = M.ch[0]; for (const c of M.ch) { if (c.s > q + 1e-3) break; r = c; } return r; }, nextCh = (q) => M.ch.find((c) => c.s > q + 1e-3 && c.name !== chordAt(q).name && (!loop || c.s < loop[1])) || (loop ? M.ch.find((c) => c.s >= loop[0] - 1e-3) : null);
-  const sounds = (e) => e.dir ? (() => { const p = pitches(sh(e.c)).map((m, i) => [i, m]).filter((x) => x[1] != null); return e.dir === 'u' ? p.reverse().slice(0, 4) : p; })() : e.n.map(([s, f]) => [s, OPEN[s] + f]);
+  const cap = song.capo || 0, sounds = (e) => (e.dir ? (() => { const p = pitches(sh(e.c)).map((m, i) => [i, m]).filter((x) => x[1] != null); return e.dir === 'u' ? p.reverse().slice(0, 4) : p; })() : e.n.map(([s, f]) => [s, OPEN[s] + f])).map(([s, m]) => [s, m + cap]);
   plan();
 
   const b = (cls, label, f, at) => el('button', { cls, type: 'button', onclick: f, ...at }, el('span', {}, label)), ms = tab ? [] : [['strum', 'Strum'], ['pick', 'Fingerstyle']].map(([k, l]) => { const x = b('u', T(l), () => { mode = P.mode = k; if (hold) release(); plan(); save(); ui(); draw(); if (wait) A.openMic(k === 'strum' ? 'chord' : 'note'); }); x.k = k; return x; });

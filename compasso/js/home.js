@@ -19,7 +19,7 @@ export function home(nav) {
     cols.replaceChildren(list, ...(narrow() ? [] : [pane])); (narrow() ? cols : list).scrollTop = top; preview(cur);
   }
   function make(s) {
-    const mine = !!s.at, info = [s.by, S.inst === 'piano' ? s.bars && `${s.bars} ${T('bars')}` : null].filter(Boolean).join(', ');
+    const mine = !!s.at, info = [s.by, S.inst === 'piano' ? s.bars && `${s.bars} ${T('bars')}` : s.capo && T('capo {n}', { n: s.capo })].filter(Boolean).join(', ');
     return el('section', { cls: 'pane' }, el('h1', { cls: 'show', style: s.t.length > 20 && !narrow() ? 'font-size:calc(clamp(52px,7.4vw,110px)*var(--fs))' : null }, s.t), info ? el('div', { cls: 'by' }, info) : null, S.inst === 'piano' || s.tab ? el('canvas', { 'aria-hidden': 'true' }) : el('div', { cls: 'shapes' }, [...new Set(s.c.split(/[\s:]+/))].slice(0, narrow() ? 6 : 8).map((c) => el('div', {}, el('b', { cls: 'show' }, S.easy && c === 'F' ? 'Fmaj7' : c), el('span', { svg: drawShape(c, narrow() ? 78 : 112) })))),
       el('div', { cls: 'go' }, el('button', { cls: 'pill', type: 'button', onclick: () => { A.wake(); nav.play(s); } }, T('Practice')), mine ? el('button', { cls: 'txt', type: 'button', onclick: async () => { await dropSong(s.id); toast(T('Song removed')); build(); } }, T('Remove')) : null));
   }

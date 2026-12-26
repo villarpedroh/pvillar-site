@@ -97,7 +97,7 @@ export function guitar(song, close) {
       x.globalAlpha = 1;
     }
     x.fillStyle = hold ? `rgba(255,255,255,${0.6 + 0.4 * Math.sin(performance.now() / 260)})` : '#fff'; x.fillRect(px - 1, ly - 4, 2, lh + 8);
-    sing?.at(t); if (!tab) { if (nowB.textContent !== cs.name) nowB.textContent = cs.name; const n = nc ? sh(nc).name : ''; if (nowI.textContent !== n) nowI.textContent = n; } drawMap();
+    if (!tab) { if (nowB.textContent !== cs.name) nowB.textContent = cs.name; const n = nc ? sh(nc).name : ''; if (nowI.textContent !== n) nowI.textContent = n; } sing?.at(t); drawMap();
   }
   function drawMap() { const [x, w, h] = fit(map.firstChild); if (!w) return; x.clearRect(0, 0, w, h); const X = (q) => q / len * w; M.bars.forEach((b2) => { const inL = !loop || (b2.s >= loop[0] - 0.01 && b2.s < loop[1] - 0.01); x.fillStyle = `rgba(${WARM},${inL ? b2.s + b2.d <= t ? 0.95 : 0.4 : 0.14})`; x.fillRect(X(b2.s), h / 2 - 1, Math.max(1, X(b2.d) - 3), 2.5); }); if (loop) { x.fillStyle = '#f4f1ea'; for (const q of loop) { const a = Math.min(w - 2, X(q)); x.fillRect(a, 2, 2, h - 4); x.beginPath(); x.arc(a + 1, h / 2, 5, 0, 7); x.fill(); } } x.fillStyle = '#fff'; x.fillRect(Math.min(w - 2, X(t)), 1, 2, h - 2); map.setAttribute('aria-valuenow', Math.floor(t / song.beats) + 1); }
   let drag = null; stage.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, t, mv: 0 }; stage.setPointerCapture(e.pointerId); }); stage.addEventListener('pointermove', (e) => { if (!drag) return; const d = e.clientX - drag.x; if (Math.abs(d) > 7) { if (!drag.mv && on) toggle(false); drag.mv = 1; } if (drag.mv) seek(drag.t - d / 90); });

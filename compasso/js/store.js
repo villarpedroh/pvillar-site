@@ -18,8 +18,12 @@ async function push(s) {
   if (!cloud) return; const j = JSON.stringify(s), n = Math.ceil(j.length / CH);
   try { for (let i = 0; i < n; i++) await cloud.doc(`${s.id}-${i}`).set({ id: s.id, i, n, at: s.at, j: j.slice(i * CH, (i + 1) * CH) }); } catch { /* stays on this device */ }
 }
-export async function putSong(s) { mem = [s, ...mem.filter((x) => x.id !== s.id)].sort((a, b) => b.at - a.at); try { await tx('songs', 'readwrite', (o) => o.put(s)); } catch { /* memory only */ } push(s); }
+let touch = () => {}; export const onTouch = (f) => { touch = f; }, touched = (id, gone) => touch(id, gone);
+// songs that came from another device
+export async function songsIn(put, drop) { const ids = new Set([...put.map((s) => s.id), ...drop]); mem = [...put, ...mem.filter((s) => !ids.has(s.id))].sort((a, b) => b.at - a.at); for (const s of put) await tx('songs', 'readwrite', (o) => o.put(s)).catch(() => {}); for (const id of drop) await tx('songs', 'readwrite', (o) => o.delete(id)).catch(() => {}); }
+export async function putSong(s) { s.u = Date.now(); mem = [s, ...mem.filter((x) => x.id !== s.id)].sort((a, b) => b.at - a.at); try { await tx('songs', 'readwrite', (o) => o.put(s)); } catch { /* memory only */ } push(s); touch('s:' + s.id); }
 export async function dropSong(id) {
+  touch('s:' + id, true);
   const s = mem.find((x) => x.id === id); mem = mem.filter((x) => x.id !== id); try { await tx('songs', 'readwrite', (o) => o.delete(id)); } catch { /* memory only */ }
   if (cloud && s) { const n = Math.ceil(JSON.stringify(s).length / CH); for (let i = 0; i < n; i++) cloud.doc(`${id}-${i}`).delete().catch(() => {}); }
 }

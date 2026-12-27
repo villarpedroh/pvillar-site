@@ -211,3 +211,6 @@ a.row.out{color:inherit;text-decoration:none;border-bottom:1px solid var(--line)
 @media(max-width:560px){:root[data-type=deco] .top .sw{font-size:clamp(20px,6vw,34px)}}
 @media(max-width:370px){.top:not(.find){gap:8px;padding-left:14px}}
 @media(max-height:480px){.ih{padding:2px 14px 0 8px}.ih h1{font-size:calc(26px*var(--fs))}.lp{padding:5px 0;min-height:44px;align-items:center;font-size:16px}.loops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 18px;padding-bottom:8px}.if{padding:0 0 calc(8px + var(--sb))}.cd b{font-size:calc(24px*var(--fs))}.cn{padding-bottom:4px;flex-wrap:wrap;gap:0 8px}.cols>.im .ih h1{font-size:calc(34px*var(--fs))}}
+
+/* sync */
+.syf{display:flex;gap:10px;padding-top:12px}.syf .fld{flex:1;min-width:0;letter-spacing:.04em}.syf .pill{height:50px;padding:0 20px;font-size:17px;flex:none}.syc b{font-weight:600;font-size:19px;letter-spacing:.06em;white-space:nowrap}

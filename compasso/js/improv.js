@@ -2,7 +2,7 @@
 // or fretboard with the notes that fit. Nothing plays and nothing moves unless you tap.
 import { el, I, toast } from './dom.js';
 import { T, noteName } from './i18n.js';
-import { S, save } from './store.js';
+import { S, save, touched } from './store.js';
 import * as A from './audio.js';
 import { shape, OPEN } from './chords.js';
 import { drawShape } from './guitar.js';
@@ -27,8 +27,8 @@ export function improv(x, { back, hear, changed }) {
   const seg = [['Fewer notes', true], ['All notes', false]].map(([l, v]) => el('button', { cls: 'u', type: 'button', onclick: () => { five = v; store().all = !v; save(); fit(); } }, el('span', {}, T(l))));
   const shut = (p) => { if (p.hidden) return false; p.hidden = true; kb.setAttribute('aria-expanded', 'false'); return true; }, open = (p) => { shut(p === pick ? sheet : pick); p.hidden = false; if (p === pick) kb.setAttribute('aria-expanded', 'true'); };
   root.addEventListener('pointerdown', (e) => { for (const p of [pick, sheet]) if (!p.hidden && !p.contains(e.target) && !kb.contains(e.target) && !mark.contains(e.target)) shut(p); });
-  function keep() { const n = sheet.querySelector('input').value.trim() || T(st.t), k = { id: 'k' + Date.now().toString(36), t: n, style: st.id, loop: i, key: key() }; kept().unshift(k); save(); shut(sheet); toast(T('Saved')); changed(); mark.innerHTML = I.kept; }
-  function drop() { const L = kept(), n = L.findIndex((k) => k.id === x.id); if (n >= 0) L.splice(n, 1); if (S.sel.improv === x.id) S.sel.improv = x.style; save(); toast(T('Removed')); back ? back() : changed(true); }
+  function keep() { const n = sheet.querySelector('input').value.trim() || T(st.t), k = { id: 'k' + Date.now().toString(36), t: n, style: st.id, loop: i, key: key() }; kept().unshift(k); save(); touched('k:' + k.id); shut(sheet); toast(T('Saved')); changed(); mark.innerHTML = I.kept; }
+  function drop() { const L = kept(), n = L.findIndex((k) => k.id === x.id); if (n >= 0) { L.splice(n, 1); touched('k:' + x.id, true); } if (S.sel.improv === x.id) S.sel.improv = x.style; save(); toast(T('Removed')); back ? back() : changed(true); }
   const bars = (n = i) => { const l = st.loops[n], k = own ? x.key : at.k?.[n] || l.key; return l.ch.flatMap((c) => Array(c.bars).fill(chordAt(k, c.n))); }, chords = () => bars().filter((c, n, L) => L.findIndex((q) => q.name === c.name) === n); // every bar in the row, every chord once below
   function all() { const w = root.clientWidth; if (w) {
     rows.replaceChildren(...(st.loops.map((_, n) => n).filter((n) => !own || n === i).map((n) => el('div', { cls: 'li' }, el('button', { cls: 'lp', type: 'button', 'aria-pressed': n === i, onclick: () => { i = at.i = n; on = 0; save(); stopPreview(); all(); } }, bars(n).map((c) => el('span', {}, noteName(c.name)))), hear(asSong(x, n, own ? x.key : at.k?.[n]))))));

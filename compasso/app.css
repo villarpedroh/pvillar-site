@@ -97,6 +97,8 @@ h1,h2,h3,p{margin:0;font-weight:400}
 .fall canvas,.keys canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .keys{flex:none;position:relative;touch-action:none;margin-bottom:0}
 .say{pointer-events:none;position:absolute;left:50%;top:18px;transform:translateX(-50%);color:var(--ink);font-weight:500;display:flex;align-items:center;gap:12px;height:44px;padding:0 20px;border-radius:22px;background:#1a1b20;z-index:4;white-space:nowrap}
+.cnt{min-width:44px;justify-content:center;padding:0 14px;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.gt .cnt{transform:translate(-50%,-50%);background:#000;min-width:0;height:36px;padding:0 5px;border-radius:0;font-size:28px}
 .say i{width:9px;height:9px;border-radius:50%;background:var(--warm)}
 
 /* guitar */

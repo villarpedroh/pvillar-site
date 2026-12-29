@@ -77,8 +77,25 @@ export function piano(song, close, redo) {
   const sprite = (h, w, H) => { const k = h + Math.round(w) + '/' + H; if (glow[k]) return glow[k]; const c = document.createElement('canvas'), p = 26; c.width = Math.ceil(w) + p * 2; c.height = H + p * 2; const x = c.getContext('2d'); x.shadowColor = `rgba(${HUE[h][3]},.85)`; x.shadowBlur = 22; x.fillStyle = `rgba(${HUE[h][3]},1)`; x.fillRect(p, p, w, H); return (glow[k] = c); };
   function chordNow() { const i = Math.max(0, C.findLastIndex((c) => c.s <= t + 1e-3)), a = C[i].name, n = C.slice(i + 1).find((c) => c.name !== a && (!loop || c.s < loop[1]))?.name || ''; if (nowB.textContent !== a) nowB.textContent = a; if (nowI.textContent !== n) nowI.textContent = n; }
   function draw() { if (C) chordNow(); sing?.at(t); if (view !== 'score') { drawFall(); drawKeys(); } }
+  // the note's name sits on the note, with the finger number small and faint above it
+  const wide = {}, wd = (x, s) => { if (wide[s]) return wide[s]; x.font = '600 100px Grotesk'; return (wide[s] = x.measureText(s).width / 100); };
+  function label(x, n, cx, nw, yb, H, seen) {
+    if (nw < 9) return; const nm = S.names && n.n ? noteName(n.n) : '', fg = S.fingers && !n.g && n.f ? String(n.f) : '', big = nm || fg; if (!big) return;
+    const fs = Math.max(8, Math.min(18, Math.max(11, nw * 0.56), (nw - 2) / wd(x, big), nm ? Math.max(9, H * 1.05) : 18)), small = Math.max(9, Math.min(12, fs * 0.72)), both = nm && fg, room = fs * 0.74 + small * 0.74 + 5, tall = H >= Math.max(40, room + 12), base = tall ? yb - H + seen - 8 : both && H >= room + 5 ? yb - (H - room) / 2 : yb - H / 2 + fs * 0.36;
+    const free = (n.nx - n.s - n.d) * pyNow, ink = H > 90 && yb - base > H * 0.55 ? '255,255,255' : n.h === 'R' ? '42,23,0' : '4,18,58'; // the far end of a long note is dark
+    if (H <= fs * 0.8) { // too short to write on: the name goes beside it, away from where the run is heading, or above it in a chord
+      const z = n.side; if (!z && free <= 14) return; x.font = `600 ${z ? 10 : Math.min(12, (nw + 4) / wd(x, big))}px Grotesk`; x.fillStyle = HUE[n.h][1];
+      if (z) { x.textAlign = z < 0 ? 'right' : 'left'; x.fillText(big, cx + z * (nw / 2 + 4), yb - H / 2 + 3.6); x.textAlign = 'center'; } else x.fillText(big, cx, yb - H - 3); return;
+    }
+    if ((!tall || seen > fs + 6)) { x.fillStyle = `rgb(${ink})`; x.font = `600 ${fs}px Grotesk`; x.fillText(big, cx, base); }
+    if (!both) return; x.font = `500 ${small}px Grotesk`; if (H >= room + 5) { if (!tall || seen > room + 10) { x.fillStyle = `rgba(${ink},.6)`; x.fillText(fg, cx, base - fs * 0.74 - 5); } } else if (free > small + 3) { x.fillStyle = `rgba(${HUE[n.h][3]},.62)`; x.fillText(fg, cx, yb - H - 4); }
+  }
+  // pixels per beat: 4.4 seconds of music fill the screen, less when short notes would be too thin to carry a name
+  const quick = main.map((n) => n.d).sort((a, b) => a - b)[Math.floor(main.length * 0.12)] || 1, scale = (h) => h / (Math.max(2.4, Math.min(4.4, h * quick * 60 / med / 13)) * med / 60);
+  let pyNow = 0; { const next = {}; for (let i = notes.length - 1; i >= 0; i--) { const n = notes[i]; n.nx = next[n.m] ?? 1e9; next[n.m] = n.s; }
+    for (const hd of ['L', 'R']) { const a = main.filter((n) => n.h === hd); a.forEach((n, i) => { const near = (d) => a.slice(Math.max(0, i - 6), i + 7).some((o) => o !== n && Math.abs(o.s - n.s) < 0.02 && (o.m - n.m) * d > 0 && Math.abs(o.m - n.m) < 6), to = a.slice(i + 1).find((o) => o.s > n.s + 0.02 && o.m !== n.m), z = to && to.m > n.m ? -1 : 1; n.side = !near(z) ? z : !near(-z) ? -z : 0; }); } }
   function drawFall() {
-    const [x, w, h] = fit(fall.firstChild); if (!w || !h) return; x.clearRect(0, 0, w, h); const kw = w / W0.length, py = h / (4.4 * med / 60), now = performance.now();
+    const [x, w, h] = fit(fall.firstChild); if (!w || !h) return; x.clearRect(0, 0, w, h); const kw = w / W0.length, py = pyNow = scale(h), now = performance.now();
     x.fillStyle = '#121318'; for (const m of W0) if (m % 12 === 0 || m % 12 === 5) x.fillRect(Math.round(kx(m, kw)[0]), 0, 1, h);
     x.font = '500 13px Grotesk'; x.textAlign = 'left'; for (let i = 0; i < song.bars.length; i++) { const y = h - (song.bars[i].s - t) * py; if (y < -2) break; if (y > h) continue; x.fillStyle = '#25262d'; x.fillRect(0, Math.round(y), w, 1); x.fillStyle = '#74767f'; if (y < h - 6) x.fillText(i + 1, 10, y - 6); }
     if (loop) { x.fillStyle = 'rgba(0,0,0,.6)'; const y1 = h - (loop[1] - t) * py; if (y1 > 0) x.fillRect(0, 0, w, y1); }
@@ -88,7 +105,7 @@ export function piano(song, close, redo) {
       if (!pass2) { if (dim) continue; const p = 26, by = Math.min(yb, h), hh = Math.max(4, by - y), W2 = nw + p * 2; x.globalAlpha = n.s <= t ? 0.95 : 0.6; if (hh > 68) { const s = sprite(n.h, nw, 68); x.drawImage(s, 0, 0, s.width, 46, X - p, y - p, W2, 46); x.drawImage(s, 0, 46, s.width, 28, X - p, y + 20, W2, hh - 40); x.drawImage(s, 0, 74, s.width, 46, X - p, by - 20, W2, 46); } else x.drawImage(sprite(n.h, nw, Math.max(4, Math.round(hh / 4) * 4)), X - p, y - p, W2, hh + p * 2); x.globalAlpha = 1; continue; }
       const g = x.createLinearGradient(0, yb, 0, y); g.addColorStop(0, c[0]); g.addColorStop(Math.min(1, 46 / H), c[1]); if (H > 90) g.addColorStop(1, c[2]); else g.addColorStop(1, c[1]);
       x.globalAlpha = dim ? 0.16 : n.g ? 0.75 : 1; x.fillStyle = g; x.beginPath(); x.roundRect(X, y, nw, H, Math.min(3, H / 2)); x.fill();
-      if (S.fingers && n.f && !dim && !n.g && nw > 9) { const fs = Math.min(18, Math.max(11, nw * 0.56)); if (H > fs * 0.9) { x.fillStyle = n.h === 'R' ? '#2a1700' : '#04123a'; x.font = `600 ${fs}px Grotesk`; const by = Math.min(yb, h); x.fillText(n.f, X + nw / 2, H < 40 ? by - H / 2 + fs * 0.35 : by - 8); } }
+      if (!dim) label(x, n, X + nw / 2, nw, yb, H, Math.min(yb, h) - y);
       x.globalAlpha = 1;
     }
     if (hold) for (const n of hold.n) if (need.has(n.m) && mine(n)) { const [nx, nw] = kx(n.m, kw), g = x.createLinearGradient(0, h, 0, h - 90); g.addColorStop(0, `rgba(${HUE[n.h][3]},${0.4 + 0.2 * Math.sin(now / 260)})`); g.addColorStop(1, `rgba(${HUE[n.h][3]},0)`); x.fillStyle = g; x.fillRect(nx, h - 90, nw, 90); }
@@ -130,7 +147,7 @@ export function piano(song, close, redo) {
   const keyAt = (e) => { const r = keys.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, kw = r.width / W0.length; if (y < r.height * 0.62) for (let m = lo; m <= hi; m++) if (isB(m)) { const [X, bw] = kx(m, kw); if (x >= X && x <= X + bw) return m; } return W0[Math.max(0, Math.min(W0.length - 1, Math.floor(x / kw)))]; };
   keys.addEventListener('pointerdown', (e) => { A.wake(); const m = keyAt(e); A.hit('p', m, 0, 0.7, 0.75); flash[m] = [performance.now(), hold?.n.find((n) => n.m === m)?.h || 'R']; if (hold && need.has(m)) { need.delete(m); if (!need.size) pass(); } draw(); setTimeout(draw, 260); });
   let drag = null; fall.addEventListener('pointerdown', (e) => { drag = { y: e.clientY, t, mv: 0 }; fall.setPointerCapture(e.pointerId); });
-  fall.addEventListener('pointermove', (e) => { if (!drag) return; const d = e.clientY - drag.y; if (Math.abs(d) > 7) { if (!drag.mv && on) toggle(false); drag.mv = 1; } if (drag.mv) seek(drag.t + d / (fall.clientHeight / (4.4 * med / 60))); });
+  fall.addEventListener('pointermove', (e) => { if (!drag) return; const d = e.clientY - drag.y; if (Math.abs(d) > 7) { if (!drag.mv && on) toggle(false); drag.mv = 1; } if (drag.mv) seek(drag.t + d / scale(fall.clientHeight)); });
   const up = () => { if (drag && !drag.mv) { if (hold) pass(); else toggle(); } else if (drag) { P.t = t; save(); } drag = null; }; fall.addEventListener('pointerup', up); fall.addEventListener('pointercancel', () => { drag = null; });
   sheetBox.addEventListener('click', (e) => { if (hold) return pass(); const q = sheet.timeAt(e.clientX, e.clientY); if (q != null) seek(q); });
   let md = null; const qAt = (e) => { const r = map.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * len; }, snap = (q) => { let bst = 0; for (const x of [...song.bars.map((z) => z.s), len]) if (Math.abs(x - q) < Math.abs(bst - q)) bst = x; return bst; };
